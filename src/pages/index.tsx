@@ -1,9 +1,9 @@
-import MovieList from '../components/Movie/MovieList'
 import { NextPageContext } from 'next'
 import { LINK_TO_FETCH_DEFAULT_MOVIE_LIST } from '@/constants/linksToFetch'
 import { useEffect, useState } from 'react'
 import Loader from '@/components/Loader'
 import { getResultsByPage } from '@/handlers/getResultsByPage'
+import ItemsList from '../components/List/ItemsList'
 
 const Home = ({ items, isMoreDataAvailable }) => {
 	const [homePageMovies, setHomePageMovies] = useState(items)
@@ -21,25 +21,27 @@ const Home = ({ items, isMoreDataAvailable }) => {
 	if (!homePageMovies) return <Loader />
 
 	return (
-		<MovieList
-			movieList={homePageMovies}
+		<ItemsList
+			itemsList={homePageMovies}
+			listName='movies'
 			title='Discover movies'
 			isMoreDataAvailable={isNextResult}
+			linkToFetchItems={LINK_TO_FETCH_DEFAULT_MOVIE_LIST}
 		/>
 	)
 }
 
 export const getServerSideProps = async (ctx: NextPageContext) => {
 	try {
-		const movies = await getResultsByPage(
+		const results = await getResultsByPage(
 			LINK_TO_FETCH_DEFAULT_MOVIE_LIST,
 			1
 		)
 
 		return {
 			props: {
-				items: movies.items,
-				isMoreDataAvailable: !!movies.isMoreDataAvailable,
+				items: results.items,
+				isMoreDataAvailable: !!results.isMoreDataAvailable,
 			},
 		}
 	} catch (error) {
