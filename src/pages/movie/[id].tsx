@@ -1,10 +1,7 @@
 import { NextPageContext } from 'next'
-import {
-	API_KEY,
-	LINK_TO_FETCH_SIMILAR_MOVIE_LIST,
-} from '@/constants/linksToFetch'
+import { LINK_TO_FETCH_SIMILAR_LIST } from '@/constants/linksToFetch'
 import MoviePersonsList from '../../components/Person/PersonList/MoviePersonList'
-import MovieInfo from '@/components/Movie/MovieInfo'
+import MovieInfo from '../../components/Movie/MovieInfo'
 import React, { useEffect, useState } from 'react'
 import { useRouter } from 'next/router'
 import Loader from '@/components/Loader'
@@ -12,32 +9,35 @@ import { getResultsByPage } from '@/handlers/getResultsByPage'
 import TopBanner from '@/components/TopBanner'
 import ItemsList from '@/components/List/ItemsList'
 import { getDBReviewsList } from '@/firebase/config'
+import { fetchItemData } from '@/handlers/fetchItemData'
 
 const Movie = ({ movieFromProps }) => {
 	const router = useRouter()
 	const [movie, setMovie] = useState(null)
 	const [linkToFetchSimilarMovies, setLinkToFetchSimilarMovies] = useState(
-		LINK_TO_FETCH_SIMILAR_MOVIE_LIST.replace('{movieId}', router.query.id)
+		LINK_TO_FETCH_SIMILAR_LIST.replace('{itemId}', router.query.id).replace(
+			'{listName}',
+			'movie'
+		)
 	)
+	const movieTeaser =
+		movie &&
+		movie.videosResult.results.find(
+			item => item.type === 'Teaser' || item.type === 'Trailer'
+		)
 
 	useEffect(() => {
 		const fetchData = async () => {
 			setMovie(null)
 
 			setLinkToFetchSimilarMovies(
-				LINK_TO_FETCH_SIMILAR_MOVIE_LIST.replace(
-					'{movieId}',
+				LINK_TO_FETCH_SIMILAR_LIST.replace(
+					'{itemId}',
 					router.query.id
-				)
+				).replace('{listName}', 'movie')
 			)
 
 			try {
-				const fetchMovieData = async queryParam => {
-					const linkToFetch = `https://api.themoviedb.org/3/movie/${router.query.id}${queryParam}?api_key=${API_KEY}`
-					const response = await fetch(linkToFetch)
-					return response.json()
-				}
-
 				const getMovieReviews = async () => {
 					const collectionReviews = await getDBReviewsList(
 						router.query.id,
@@ -48,7 +48,7 @@ const Movie = ({ movieFromProps }) => {
 				}
 
 				const [
-					movieResult,
+					basicInfoResult,
 					creditsResult,
 					imagesResult,
 					reviewsResult,
@@ -56,11 +56,11 @@ const Movie = ({ movieFromProps }) => {
 					reviewsFromDB,
 					similarMoviesResult,
 				] = await Promise.all([
-					fetchMovieData(''),
-					fetchMovieData('/credits'),
-					fetchMovieData('/images'),
-					fetchMovieData('/reviews'),
-					fetchMovieData('/videos'),
+					fetchItemData('movie', router.query.id, ''),
+					fetchItemData('movie', router.query.id, '/credits'),
+					fetchItemData('movie', router.query.id, '/images'),
+					fetchItemData('movie', router.query.id, '/reviews'),
+					fetchItemData('movie', router.query.id, '/videos'),
 					getMovieReviews(),
 					getResultsByPage(linkToFetchSimilarMovies, 1),
 				])
@@ -68,7 +68,7 @@ const Movie = ({ movieFromProps }) => {
 				const reviews = [...reviewsResult.results, ...reviewsFromDB]
 
 				setMovie({
-					movieResult,
+					basicInfoResult,
 					creditsResult,
 					imagesResult,
 					reviewsResult,
@@ -93,7 +93,7 @@ const Movie = ({ movieFromProps }) => {
 	if (
 		!movie ||
 		![
-			'movieResult',
+			'basicInfoResult',
 			'creditsResult',
 			'imagesResult',
 			'reviewsResult',
@@ -108,28 +108,29 @@ const Movie = ({ movieFromProps }) => {
 		<>
 			<TopBanner imageSrc={movie.imagesResult.backdrops[0]?.file_path} />
 			<MovieInfo
-				movieInfo={movie.movieResult}
+				basicInfo={movie.basicInfoResult}
 				movieImages={movie.imagesResult.backdrops}
 				movieReviews={movie.reviews}
+				movieVideo={movieTeaser?.key}
 			/>
 			<div>
-				<MoviePersonsList
-					personsFromProps={movie.creditsResult.cast}
-					title='Cast'
-				/>
-				<MoviePersonsList
-					personsFromProps={movie.creditsResult.crew}
-					title='Crew'
-				/>
-				<ItemsList
-					itemsList={movie.similarMoviesResult.items}
-					listName='movies'
-					title='Similar movies'
-					isMoreDataAvailable={
-						movie.similarMoviesResult.isMoreDataAvailable
-					}
-					linkToFetchItems={linkToFetchSimilarMovies}
-				/>
+				{/*<MoviePersonsList*/}
+				{/*	personsFromProps={movie.creditsResult.cast}*/}
+				{/*	title='Cast'*/}
+				{/*/>*/}
+				{/*<MoviePersonsList*/}
+				{/*	personsFromProps={movie.creditsResult.crew}*/}
+				{/*	title='Crew'*/}
+				{/*/>*/}
+				{/*<ItemsList*/}
+				{/*	itemsList={movie.similarMoviesResult.items}*/}
+				{/*	listName='movie'*/}
+				{/*	title='Similar movies'*/}
+				{/*	isMoreDataAvailable={*/}
+				{/*		movie.similarMoviesResult.isMoreDataAvailable*/}
+				{/*	}*/}
+				{/*	linkToFetchItems={linkToFetchSimilarMovies}*/}
+				{/*/>*/}
 			</div>
 		</>
 	)
@@ -137,13 +138,10 @@ const Movie = ({ movieFromProps }) => {
 
 export const getServerSideProps = async (ctx: NextPageContext) => {
 	try {
-		const linkToFetchSimilarMovies =
-			LINK_TO_FETCH_SIMILAR_MOVIE_LIST.replace('{movieId}', ctx.query.id)
-		const fetchMovieData = async (queryParam: string) => {
-			const linkToFetch = `https://api.themoviedb.org/3/movie/${ctx.query.id}${queryParam}?api_key=${API_KEY}`
-			const response = await fetch(linkToFetch)
-			return response.json()
-		}
+		const linkToFetchSimilarMovies = LINK_TO_FETCH_SIMILAR_LIST.replace(
+			'{itemId}',
+			ctx.query.id
+		).replace('{listName}', 'movie')
 
 		const getMovieReviews = async () => {
 			const collectionReviews = await getDBReviewsList(
@@ -154,7 +152,7 @@ export const getServerSideProps = async (ctx: NextPageContext) => {
 		}
 
 		const [
-			movieResult,
+			basicInfoResult,
 			creditsResult,
 			imagesResult,
 			reviewsResult,
@@ -162,11 +160,11 @@ export const getServerSideProps = async (ctx: NextPageContext) => {
 			reviewsFromDB,
 			similarMoviesResult,
 		] = await Promise.all([
-			fetchMovieData(''),
-			fetchMovieData('/credits'),
-			fetchMovieData('/images'),
-			fetchMovieData('/reviews'),
-			fetchMovieData('/videos'),
+			fetchItemData('movie', ctx.query.id, ''),
+			fetchItemData('movie', ctx.query.id, '/credits'),
+			fetchItemData('movie', ctx.query.id, '/images'),
+			fetchItemData('movie', ctx.query.id, '/reviews'),
+			fetchItemData('movie', ctx.query.id, '/videos'),
 			getMovieReviews(),
 			getResultsByPage(linkToFetchSimilarMovies, 1),
 		])
@@ -176,7 +174,7 @@ export const getServerSideProps = async (ctx: NextPageContext) => {
 		return {
 			props: {
 				movieFromProps: {
-					movieResult,
+					basicInfoResult,
 					creditsResult,
 					imagesResult,
 					reviewsResult,
