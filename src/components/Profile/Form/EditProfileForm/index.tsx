@@ -17,6 +17,8 @@ import { useModal } from '@/context/ModalProvider'
 import { updateUserInfo } from '@/firebase/config'
 import GenreList from '@/components/Genre/GenreList'
 import moment from 'moment'
+import Loader from '@/components/Loader'
+import Error from '@/app/components/UI/Error'
 
 interface EditProfileFormData {
 	name: {
@@ -31,7 +33,7 @@ interface EditProfileFormData {
 		value: string
 		error: string
 	}
-	biography: {
+	about: {
 		value: string
 		error: string
 	}
@@ -62,8 +64,8 @@ const EditProfileForm: FC<PropsType> = ({ userInfo, onFormClose }) => {
 			value: userInfo.dateOfBirth || '',
 			error: '',
 		},
-		biography: {
-			value: userInfo.biography || '',
+		about: {
+			value: userInfo.about || '',
 			error: '',
 		},
 		formError: {
@@ -87,7 +89,7 @@ const EditProfileForm: FC<PropsType> = ({ userInfo, onFormClose }) => {
 	}
 
 	const handleTextareaChange = value => {
-		updateField('biography', value, '')
+		updateField('about', value, '')
 	}
 
 	const updateField = (
@@ -119,7 +121,7 @@ const EditProfileForm: FC<PropsType> = ({ userInfo, onFormClose }) => {
 			name: { value: '', error: '' },
 			country: { value: '', error: '' },
 			dateOfBirth: { value: '', error: '' },
-			biography: { value: '', error: '' },
+			about: { value: '', error: '' },
 			formError: { error: '' },
 		})
 	}
@@ -159,7 +161,10 @@ const EditProfileForm: FC<PropsType> = ({ userInfo, onFormClose }) => {
 	}
 
 	return (
-		<form className='flex flex-col justify-start items-center z-10 mb-16'>
+		<form
+			onSubmit={handleSubmit}
+			className='flex flex-col justify-start items-start gap-4 z-10 mb-16'
+		>
 			<InputField
 				id='userName'
 				label='Name'
@@ -185,10 +190,22 @@ const EditProfileForm: FC<PropsType> = ({ userInfo, onFormClose }) => {
 			/>
 			<Textarea
 				onChange={handleTextareaChange}
-				value={formData.biography.value}
+				value={formData.about.value}
 			/>
+			{formData.formError.error && (
+				<Error
+					className='px-4 py-2 bg-amber-600/20 w-full rounded-md'
+					error={formData.formError.error}
+				/>
+			)}
 			<div className='mt-8 flex justify-start items-center'>
-				<Button onClick={handleSubmit}>Update profile</Button>
+				<Button type='submit'>
+					{isLoading ? (
+						<Loader isShowText type='static' />
+					) : (
+						'Update profile'
+					)}
+				</Button>
 				<Button
 					context='filledDark'
 					className='ml-2'
