@@ -1,7 +1,7 @@
 export const API_KEY = ''
-export const URL_TO_FETCH_ITEM_DATA = `https://api.themoviedb.org/3/{listName}/{itemId}{queryParam}?api_key=${API_KEY}`
+export const URL_TO_FETCH_ITEM_DATA = `https://api.themoviedb.org/3/{collectionType}/{itemId}{queryParam}?api_key=${API_KEY}`
 export const URL_TO_FETCH_UPCOMING_MOVIE_LIST = `https://api.themoviedb.org/3/movie/upcoming?api_key=${API_KEY}&page={currentPage}`
-export const URL_TO_FETCH_SIMILAR_LIST = `https://api.themoviedb.org/3/{listName}/{itemId}/similar?api_key=${API_KEY}&page={currentPage}`
+export const URL_TO_FETCH_SIMILAR_LIST = `https://api.themoviedb.org/3/{collectionType}/{itemId}/similar?api_key=${API_KEY}&page={currentPage}`
 export const URL_TO_FETCH_ALL_GENRES = `https://api.themoviedb.org/3/genre/{queryParam}/list?api_key=${API_KEY}`
 export const URL_TO_FETCH_PERSON_LIST = `https://api.themoviedb.org/3/person/popular?api_key=${API_KEY}&page={currentPage}`
 export const URL_TO_FETCH_MOVIES_WITH_PERSONS = `https://api.themoviedb.org/3/discover/movie?api_key=${API_KEY}&with_people={personId}&page={currentPage}`
