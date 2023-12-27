@@ -1,6 +1,6 @@
 import { useReducer } from 'react'
 
-export interface SignUpFormData {
+export interface ISignUpFormData {
 	name: {
 		value: string
 		error: string
@@ -21,12 +21,12 @@ export interface SignUpFormData {
 interface State {
 	isLoading: boolean
 	isTouched: boolean
-	formData: SignUpFormData
+	formData: ISignUpFormData
 }
 
 interface Action {
 	type: string
-	payload?: any
+	payload?: ISignUpFormData | boolean
 }
 
 const initialState: State = {
@@ -51,14 +51,14 @@ const initialState: State = {
 	},
 }
 
-const signUpFormReducer = (state: State, action: Action): State => {
+const reducer = (state: State, action: Action): State => {
 	switch (action.type) {
 		case 'SET_FORM_DATA':
-			return { ...state, formData: action.payload }
+			return { ...state, formData: action.payload as ISignUpFormData }
 		case 'SET_LOADING':
 			return {
 				...state,
-				isLoading: action.payload,
+				isLoading: action.payload as boolean,
 			}
 		case 'SET_TOUCHED':
 			return {
@@ -73,7 +73,7 @@ const signUpFormReducer = (state: State, action: Action): State => {
 }
 
 const useSignUpFormReducer = () => {
-	return useReducer(signUpFormReducer, initialState)
+	return useReducer(reducer, initialState)
 }
 
 export default useSignUpFormReducer
