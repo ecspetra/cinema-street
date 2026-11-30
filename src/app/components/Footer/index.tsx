@@ -30,7 +30,7 @@ const Footer = () => {
 				</div>
 				<Logo />
 				<span className='mt-4 text-xs text-gray-500'>
-					Created by Yuliia Tkachenko
+					Developed by Yuliia Tkachenko
 				</span>
 			</div>
 		</footer>

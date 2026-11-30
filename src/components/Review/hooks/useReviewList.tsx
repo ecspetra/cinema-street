@@ -86,7 +86,7 @@ const useReviewList = (
 	useEffect(() => {
 		if (userId) {
 			if (isCollectionList) {
-				const collectionId = isCollectionList ? userId : reviewedItemId
+				const collectionId = collectionOwnerId || userId
 
 				const unsubscribe = collectionReviewsListener(
 					collectionId!,

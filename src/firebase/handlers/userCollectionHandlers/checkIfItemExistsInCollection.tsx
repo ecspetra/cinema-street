@@ -2,7 +2,7 @@ import { UserCollections } from '@/constants/enum'
 import { get, ref } from 'firebase/database'
 import { auth, database } from '@/firebase/config'
 
-export const checkIfItemExistsInCollection = (
+export const checkIfItemExistsInCollection = async (
 	itemId: number,
 	collectionType:
 		| UserCollections.movie
@@ -14,13 +14,6 @@ export const checkIfItemExistsInCollection = (
 	const collectionPathForItem = `users/${currentUserId}/collection/${collectionType}/${itemId}`
 	const collectionRefForItem = ref(database, collectionPathForItem)
 
-	return new Promise(async resolve => {
-		let isItemExistsInCollection = false
-
-		get(collectionRefForItem).then(snapshot => {
-			if (snapshot.exists()) isItemExistsInCollection = true
-
-			resolve(isItemExistsInCollection)
-		})
-	})
+	const snapshot = await get(collectionRefForItem)
+	return snapshot.exists()
 }

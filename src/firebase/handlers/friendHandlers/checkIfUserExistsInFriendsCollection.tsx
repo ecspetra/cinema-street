@@ -1,7 +1,7 @@
 import { get, ref } from 'firebase/database'
 import { auth, database } from '@/firebase/config'
 
-export const checkIfUserExistsInFriendsCollection = (
+export const checkIfUserExistsInFriendsCollection = async (
 	friendId: string
 ): Promise<boolean> => {
 	const currentUser = auth.currentUser
@@ -12,13 +12,6 @@ export const checkIfUserExistsInFriendsCollection = (
 		currentUserFriendsCollectionPath
 	)
 
-	return new Promise(async resolve => {
-		let isUserExistsInFriendsCollection = false
-
-		get(currentUserFriendsCollectionRef).then(snapshot => {
-			if (snapshot.exists()) isUserExistsInFriendsCollection = true
-
-			resolve(isUserExistsInFriendsCollection)
-		})
-	})
+	const snapshot = await get(currentUserFriendsCollectionRef)
+	return snapshot.exists()
 }

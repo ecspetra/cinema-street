@@ -28,7 +28,7 @@ const TVSeasonCard: FC<PropsType> = ({ season }) => {
 	return (
 		<div className='flex justify-start items-start gap-4 mb-4 last:mb-0'>
 			<Image
-				className='!w-24 !h-36 flex-none duration-300 mb-4 group-hover:border-rose-600 border-4'
+				className='!w-24 !h-36 flex-none duration-300 mb-4 group-hover:border-rose-600'
 				src={imageFullSrc}
 				defaultImage={defaultMovieImage}
 			/>

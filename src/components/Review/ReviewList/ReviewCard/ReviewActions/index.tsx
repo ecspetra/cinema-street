@@ -7,7 +7,10 @@ import {
 	Dispatch,
 } from 'react'
 import ReviewActionButton from '@/components/Review/ReviewList/ReviewCard/ReviewActions/ReviewActionButton'
-import { openLoginModal } from '@/handlers/handleModals'
+import {
+	openLoginModal,
+	showErrorNotification,
+} from '@/handlers/handleModals'
 import { useModal } from '@/context/ModalProvider'
 import { UserCollections } from '@/constants/enum'
 import { getReviewOrReplyReactions } from '@/firebase/handlers/reviewAndReplyHandlers/getReviewOrReplyReactions'
@@ -59,9 +62,13 @@ const ReviewActions: FC<PropsType> = ({
 				reviewedItemCollectionType,
 			}
 
-			isCurrentUserReaction(reactionType)
-				? await removeReviewOrReplyReaction(userId, itemConfig)
-				: await createNewReviewOrReplyReaction(userId, itemConfig)
+			try {
+				isCurrentUserReaction(reactionType)
+					? await removeReviewOrReplyReaction(userId, itemConfig)
+					: await createNewReviewOrReplyReaction(userId, itemConfig)
+			} catch (error) {
+				showErrorNotification(showModal, 'An error has occurred')
+			}
 		} else openLoginModal(showModal)
 	}
 

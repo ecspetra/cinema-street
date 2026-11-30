@@ -13,6 +13,7 @@ import { useModal } from '@/context/ModalProvider'
 import { usePathname } from 'next/navigation'
 import { parseCookies } from '@/handlers/handleCookies'
 import { signIn } from '@/firebase/handlers/authHandlers/signIn'
+import { auth } from '@/firebase/config'
 
 export const useLoginForm = () => {
 	const [state, dispatch] = useLoginFormReducer()
@@ -90,12 +91,16 @@ export const useLoginForm = () => {
 						target = `/`
 						break
 					case pathname === COLLECTION_PAGE:
-						const cookies = await parseCookies()
-						const userId = cookies.uid
-						target = CURRENT_USER_COLLECTION_PAGE.replace(
-							'{userId}',
-							userId
-						)
+						// The uid cookie is written by the auth listener, which may
+						// not have run yet right after sign-in
+						const userId =
+							auth.currentUser?.uid ?? (await parseCookies()).uid
+						target = userId
+							? CURRENT_USER_COLLECTION_PAGE.replace(
+									'{userId}',
+									userId
+							  )
+							: null
 						break
 					default:
 						break

@@ -42,7 +42,7 @@ const ItemCardSmall: FC<PropsType> = ({
 	const itemCard = (
 		<>
 			<Image
-				className='duration-300 mb-4 border-4'
+				className='duration-300 mb-4'
 				src={imageFullSrc}
 				defaultImage={
 					collectionType !== UserCollections.person

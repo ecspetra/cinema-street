@@ -91,7 +91,7 @@ const ItemCard: FC<PropsType> = ({
 					/>
 				)}
 				<Image
-					className='duration-300 mb-4 group-hover:border-rose-600 border-4'
+					className='duration-300 mb-4 group-hover:border-rose-600'
 					src={cardCoverFullSrc}
 					defaultImage={
 						cardType !== UserCollections.person

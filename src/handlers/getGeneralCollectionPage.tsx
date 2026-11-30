@@ -17,12 +17,14 @@ export const getGeneralCollectionPage = async (
 
 	if (isUserIdFromUrlNotPresented) {
 		redirect(CURRENT_USER_COLLECTION_PAGE.replace('{userId}', userId))
+		return null
 	}
 
 	const areUserIdsPresentedButDifferent = userId !== userIdFromUrl
 
 	if (areUserIdsPresentedButDifferent) {
 		redirect('/404')
+		return null
 	}
 
 	try {

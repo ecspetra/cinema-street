@@ -31,25 +31,23 @@ export const useCollectionButton = (
 		if (isLoggedIn) {
 			setIsLoadingCollection(true)
 
-			createNewCollectionItem(itemInfo.id, collectionType).then(() => {
-				checkIfItemExistsInCollection(itemInfo.id, collectionType)
-					.then(data => {
-						setIsCollectionItem(data)
-						showSuccessNotification(
-							showModal,
-							'The item was successfully added'
-						)
-					})
-					.catch(() => {
-						showErrorNotification(
-							showModal,
-							'An error has occurred'
-						)
-					})
-					.finally(() => {
-						setIsLoadingCollection(false)
-					})
-			})
+			createNewCollectionItem(itemInfo.id, collectionType)
+				.then(() =>
+					checkIfItemExistsInCollection(itemInfo.id, collectionType)
+				)
+				.then(data => {
+					setIsCollectionItem(data)
+					showSuccessNotification(
+						showModal,
+						'The item was successfully added'
+					)
+				})
+				.catch(() => {
+					showErrorNotification(showModal, 'An error has occurred')
+				})
+				.finally(() => {
+					setIsLoadingCollection(false)
+				})
 		} else openLoginModal(showModal)
 	}
 
@@ -68,6 +66,8 @@ export const useCollectionButton = (
 					)
 				})
 				.catch(() => {
+					// Removal failed: bring the card back
+					setIsMounted(true)
 					showErrorNotification(showModal, 'An error has occurred')
 				})
 				.finally(() => {
@@ -93,11 +93,18 @@ export const useCollectionButton = (
 				.then(data => {
 					setIsCollectionItem(data)
 				})
+				.catch(() => {
+					setIsCollectionItem(false)
+				})
 				.finally(() => {
 					setIsLoadingCollection(false)
 					setIsMounted(true)
 				})
-		} else setIsLoadingCollection(false)
+		} else {
+			setIsCollectionItem(false)
+			setIsLoadingCollection(false)
+			setIsMounted(true)
+		}
 	}, [isLoggedIn, itemInfo])
 
 	return {

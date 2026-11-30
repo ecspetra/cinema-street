@@ -18,46 +18,23 @@ export const getReviewOrReplyReactions = async (
 	const collectionRefForLikes = ref(database, collectionPathForLikes)
 	const collectionRefForDislikes = ref(database, collectionPathForDislikes)
 
-	const getItemLikes = () => {
-		return new Promise(async resolve => {
-			get(collectionRefForLikes).then(snapshot => {
-				let likesList: IReaction[] = []
+	const getReactions = async (
+		reactionsRef: typeof collectionRefForLikes
+	): Promise<IReaction[]> => {
+		const snapshot = await get(reactionsRef)
+		const reactions: IReaction[] = []
 
-				snapshot.forEach(childSnapshot => {
-					const like = {
-						key: childSnapshot.key,
-						data: childSnapshot.val(),
-					}
-
-					likesList.push(like)
-				})
-
-				resolve(likesList)
-			})
+		snapshot.forEach(childSnapshot => {
+			reactions.push({ key: childSnapshot.key, data: childSnapshot.val() })
 		})
+
+		return reactions
 	}
 
-	const getItemDislikes = () => {
-		return new Promise(async resolve => {
-			get(collectionRefForDislikes).then(snapshot => {
-				let dislikesList: IReaction[] = []
-
-				snapshot.forEach(childSnapshot => {
-					const dislike = {
-						key: childSnapshot.key,
-						data: childSnapshot.val(),
-					}
-
-					dislikesList.push(dislike)
-				})
-
-				resolve(dislikesList)
-			})
-		})
-	}
-
-	const likes = await getItemLikes()
-	const dislikes = await getItemDislikes()
+	const [likes, dislikes] = await Promise.all([
+		getReactions(collectionRefForLikes),
+		getReactions(collectionRefForDislikes),
+	])
 
 	return { likes, dislikes }
 }

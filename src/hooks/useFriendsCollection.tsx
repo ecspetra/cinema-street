@@ -23,29 +23,22 @@ export const useFriendsCollection = (
 
 	const handleSetNewFriend = () => {
 		if (isLoggedIn) {
+			if (!userId) return
+
 			setIsLoadingFriends(true)
 
-			if (userId) {
-				createNewFriend(userInfo?.id).then(() => {
-					checkIfUserExistsInFriendsCollection(userInfo?.id)
-						.then(data => {
-							setIsFriend(data)
-							showSuccessNotification(
-								showModal,
-								'User added as friend'
-							)
-						})
-						.catch(() => {
-							showErrorNotification(
-								showModal,
-								'An error has occurred'
-							)
-						})
-						.finally(() => {
-							setIsLoadingFriends(false)
-						})
+			createNewFriend(userId)
+				.then(() => checkIfUserExistsInFriendsCollection(userId))
+				.then(data => {
+					setIsFriend(data)
+					showSuccessNotification(showModal, 'User added as friend')
 				})
-			}
+				.catch(() => {
+					showErrorNotification(showModal, 'An error has occurred')
+				})
+				.finally(() => {
+					setIsLoadingFriends(false)
+				})
 		} else openLoginModal(showModal)
 	}
 
@@ -91,20 +84,25 @@ export const useFriendsCollection = (
 	}
 
 	useEffect(() => {
-		if (isLoggedIn) {
-			setIsLoadingFriends(true)
+		if (!isLoggedIn || !userId) {
+			setIsFriend(false)
+			setIsLoadingFriends(false)
+			return
+		}
 
-			if (userId) {
-				checkIfUserExistsInFriendsCollection(userInfo?.id)
-					.then(data => {
-						setIsFriend(data)
-					})
-					.finally(() => {
-						setIsLoadingFriends(false)
-					})
-			}
-		} else setIsLoadingFriends(false)
-	}, [isLoggedIn, userInfo])
+		setIsLoadingFriends(true)
+
+		checkIfUserExistsInFriendsCollection(userId)
+			.then(data => {
+				setIsFriend(data)
+			})
+			.catch(() => {
+				setIsFriend(false)
+			})
+			.finally(() => {
+				setIsLoadingFriends(false)
+			})
+	}, [isLoggedIn, userId])
 
 	return {
 		isLoadingFriends,

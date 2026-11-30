@@ -4,7 +4,10 @@ import { useAuth } from '@/context/AuthProvider'
 import { useModal } from '@/context/ModalProvider'
 import { createNewMarkForMovieOrTVShow } from '@/firebase/handlers/markHandlers/createNewMarkForMovieOrTVShow'
 import { getMarkForMovieOrTVShow } from '@/firebase/handlers/markHandlers/getMarkForMovieOrTVShow'
-import { openLoginModal } from '@/handlers/handleModals'
+import {
+	openLoginModal,
+	showErrorNotification,
+} from '@/handlers/handleModals'
 import Button from '@/app/components/UI/Button'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faStar } from '@fortawesome/free-solid-svg-icons'
@@ -33,16 +36,19 @@ const useMarkIcons = (
 				markValue,
 				collectionType,
 			}
-			createNewMarkForMovieOrTVShow(markedItemData, userId).then(() => {
-				const markConfig = { markedItemId, collectionType }
-				getMarkForMovieOrTVShow(userId, markConfig)
-					.then(data => {
-						if (data) setMarkData(data)
-					})
-					.finally(() => {
-						setIsLoadingMark(false)
-					})
-			})
+			const markConfig = { markedItemId, collectionType }
+
+			createNewMarkForMovieOrTVShow(markedItemData, userId)
+				.then(() => getMarkForMovieOrTVShow(userId, markConfig))
+				.then(data => {
+					if (data) setMarkData(data)
+				})
+				.catch(() => {
+					showErrorNotification(showModal, 'An error has occurred')
+				})
+				.finally(() => {
+					setIsLoadingMark(false)
+				})
 		} else openLoginModal(showModal)
 	}
 
@@ -113,17 +119,28 @@ const useMarkIcons = (
 				setMarkData(null)
 				getEmptyMarkIcons()
 			})
+			.catch(() => {
+				showErrorNotification(showModal, 'An error has occurred')
+			})
 			.finally(() => {
 				setIsLoadingMark(false)
 			})
 	}
 
 	useEffect(() => {
+		// Reset first so a mark from the previous movie (or previous user)
+		// is never shown on this one
+		setMarkData(null)
+
 		if (isLoggedIn) {
 			const markConfig = { markedItemId, collectionType }
-			getMarkForMovieOrTVShow(userId, markConfig).then(data => {
-				if (data) setMarkData(data)
-			})
+			getMarkForMovieOrTVShow(userId, markConfig)
+				.then(data => {
+					setMarkData(data ?? null)
+				})
+				.catch(() => {
+					setMarkData(null)
+				})
 		} else getEmptyMarkIcons()
 	}, [userId, markedItemId])
 

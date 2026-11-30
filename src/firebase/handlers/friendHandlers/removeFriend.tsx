@@ -1,7 +1,7 @@
 import { ref, remove } from 'firebase/database'
 import { auth, database } from '@/firebase/config'
 
-export const removeFriend = (friendId: string): Promise<boolean> => {
+export const removeFriend = async (friendId: string): Promise<boolean> => {
 	const currentUser = auth.currentUser
 	const currentUserId = currentUser?.uid
 	const friendsCollectionPathForCurrentUser = `users/${currentUserId}/friends/${friendId}`
@@ -15,15 +15,7 @@ export const removeFriend = (friendId: string): Promise<boolean> => {
 		friendsCollectionPathForRemovedFriend
 	)
 
-	return new Promise(async resolve => {
-		let isFriendRemovedFromCollection = false
-
-		remove(friendsCollectionRefForCurrentUser).then(() => {
-			remove(friendsCollectionRefForNewFriend).then(() => {
-				isFriendRemovedFromCollection = true
-			})
-		})
-
-		resolve(isFriendRemovedFromCollection)
-	})
+	await remove(friendsCollectionRefForCurrentUser)
+	await remove(friendsCollectionRefForNewFriend)
+	return true
 }

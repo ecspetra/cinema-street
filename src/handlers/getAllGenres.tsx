@@ -10,8 +10,12 @@ export const getAllGenres = async (type: GenresType) => {
 		const response = await fetch(
 			URL_TO_FETCH_ALL_GENRES.replace(`{queryParam}`, type)
 		)
+		if (!response.ok) {
+			throw `Failed to fetch genres`
+		}
+
 		const result = await response.json()
-		return result.genres
+		return result.genres ?? []
 	}
 
 	switch (type) {
