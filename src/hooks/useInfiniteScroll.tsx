@@ -1,4 +1,4 @@
-import { useEffect, RefObject, useState } from 'react'
+import { useEffect, RefObject, useRef, useState } from 'react'
 import { getResultsByPage } from '@/handlers/getResultsByPage'
 import { IItemCard } from '../../interfaces'
 
@@ -15,12 +15,13 @@ export const useInfiniteScroll = (
 	const [items, setItems] = useState<IItemCard[]>([])
 
 	const getMoreItems = async () => {
-		if (currentPage === 1) setItems([])
-
 		getResultsByPage(urlToFetch, currentPage)
 			.then(data => {
 				setItems(prevState => [...prevState, ...data.items])
 				setIsMoreItemsAvailable(data.isMoreDataAvailable)
+			})
+			.catch(() => {
+				setIsMoreItemsAvailable(false)
 			})
 			.finally(() => {
 				setIsLoading(false)
@@ -39,9 +40,17 @@ export const useInfiniteScroll = (
 		setIsMoreItemsAvailable(isMoreDataAvailable)
 	}, [isMoreDataAvailable])
 
+	const previousUrlRef = useRef<string>(urlToFetch)
+
 	useEffect(() => {
+		// Only reset when the URL actually changes; on mount this used to
+		// override isMoreDataAvailable with true and request a page that may
+		// not exist.
+		if (previousUrlRef.current === urlToFetch) return
+
+		previousUrlRef.current = urlToFetch
 		setCurrentPage(1)
-		setIsMoreItemsAvailable(true)
+		setIsMoreItemsAvailable(isMoreDataAvailable)
 	}, [urlToFetch])
 
 	useEffect(() => {
@@ -50,8 +59,12 @@ export const useInfiniteScroll = (
 		const handleScroll = () => {
 			if (
 				itemsContainer &&
-				itemsContainer.scrollHeight - itemsContainer.scrollTop ===
-					itemsContainer.clientHeight &&
+				// Fractional scroll positions (zoom, HiDPI) rarely hit the
+				// bottom exactly, so allow a small threshold.
+				itemsContainer.scrollHeight -
+					itemsContainer.scrollTop -
+					itemsContainer.clientHeight <=
+					2 &&
 				!isLoading &&
 				isMoreItemsAvailable
 			) {

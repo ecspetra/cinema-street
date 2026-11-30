@@ -2,7 +2,7 @@ import { UserCollections } from '@/constants/enum'
 import { ref, remove } from 'firebase/database'
 import { database } from '@/firebase/config'
 
-export const removeReviewOrReplyReaction = (
+export const removeReviewOrReplyReaction = async (
 	userId: string,
 	itemConfig: {
 		reviewId: string
@@ -33,15 +33,7 @@ export const removeReviewOrReplyReaction = (
 		generalCollectionPathForUserReaction
 	)
 
-	return new Promise(async resolve => {
-		let isReactionRemovedFromCollection = false
-
-		remove(collectionRefForUserReaction).then(() => {
-			remove(generalCollectionRefForUserReaction).then(() => {
-				isReactionRemovedFromCollection = true
-			})
-		})
-
-		resolve(isReactionRemovedFromCollection)
-	})
+	await remove(collectionRefForUserReaction)
+	await remove(generalCollectionRefForUserReaction)
+	return true
 }

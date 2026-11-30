@@ -66,7 +66,6 @@ const PersonInfo: FC<PropsType> = ({ personInfo, personImages }) => {
 					<Image
 						src={imageFullSrc}
 						defaultImage={defaultMovieImage}
-						className='border-4'
 					/>
 				</div>
 			</div>

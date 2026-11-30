@@ -21,20 +21,15 @@ export const specificCollectionListener = (
 	const specificCollectionPath = `users/${userId}/collection/${collectionType}`
 	const specificCollectionRef = ref(database, specificCollectionPath)
 
-	const getAllItemsFromSpecificCollection = () => {
-		return new Promise(async resolve => {
-			get(specificCollectionRef).then(snapshot => {
-				let specificCollectionItems: IItemCard[] = []
+	const getAllItemsFromSpecificCollection = async (): Promise<IItemCard[]> => {
+		const snapshot = await get(specificCollectionRef)
+		const specificCollectionItems: IItemCard[] = []
 
-				if (snapshot.exists()) {
-					snapshot.forEach(childSnapshot => {
-						specificCollectionItems.push(childSnapshot.val())
-					})
-				}
-
-				resolve(specificCollectionItems)
-			})
+		snapshot.forEach(childSnapshot => {
+			specificCollectionItems.push(childSnapshot.val())
 		})
+
+		return specificCollectionItems
 	}
 
 	const onItemRemoved = async (childSnapshot: DataSnapshot) => {

@@ -8,35 +8,30 @@ export const getResultsByPage = async (
 ): Promise<IFetchedResult<IItemCard>> => {
 	const options = signal ? { signal } : {}
 
-	try {
-		const basicResponse = await fetch(
-			url.replace('{currentPage}', page.toString()),
-			options
-		)
-		const nextResponse = await fetch(
-			url.replace('{currentPage}', (page + 1).toString())
-		)
+	const response = await fetch(
+		url.replace('{currentPage}', page.toString()),
+		options
+	)
 
-		if (!basicResponse.ok) {
-			throw `Failed to fetch`
-		}
+	if (!response.ok) {
+		throw `Failed to fetch`
+	}
 
-		const basicResult = await basicResponse.json()
-		const nextResult = await nextResponse.json()
+	const result = await response.json()
+	const resultCards = (await createItemCard(
+		result.results ?? []
+	)) as IItemCard[]
+	// TMDB paginated responses include total_pages, so there is no need to
+	// request the next page just to find out whether it exists. TMDB also
+	// refuses pages above 500 even when total_pages is larger.
+	const TMDB_MAX_PAGE = 500
+	const totalPages =
+		typeof result.total_pages === 'number'
+			? Math.min(result.total_pages, TMDB_MAX_PAGE)
+			: page
 
-		try {
-			const resultCards = (await createItemCard(
-				basicResult.results
-			)) as IItemCard[]
-
-			return {
-				items: resultCards,
-				isMoreDataAvailable: !!nextResult.results.length,
-			}
-		} catch (error) {
-			throw error
-		}
-	} catch (error) {
-		throw error
+	return {
+		items: resultCards,
+		isMoreDataAvailable: page < totalPages,
 	}
 }

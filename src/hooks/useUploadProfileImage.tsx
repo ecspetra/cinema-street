@@ -12,7 +12,11 @@ import {
 	uploadBytesResumable,
 } from 'firebase/storage'
 import { useModal } from '@/context/ModalProvider'
-import { showSuccessNotification } from '@/handlers/handleModals'
+import {
+	showErrorNotification,
+	showSuccessNotification,
+} from '@/handlers/handleModals'
+import { auth } from '@/firebase/config'
 import { updateUserProfileIcon } from '@/firebase/handlers/profileHandlers/updateUserProfileIcon'
 
 interface IProfileImage {
@@ -44,7 +48,7 @@ const useUploadProfileImage = (photoURL: string) => {
 
 		if (file.size > MAX_FILE_SIZE) {
 			createTemporaryImage(
-				image!.value,
+				image.value,
 				'The file size should not exceed 1MB'
 			)
 			return
@@ -57,9 +61,12 @@ const useUploadProfileImage = (photoURL: string) => {
 
 				if (response.status === 200) {
 					createTemporaryImage(response.data, '')
+				} else {
+					setUploadProgress(0)
+					createTemporaryImage(image.value, response.data)
 				}
 			} catch (error) {
-				createTemporaryImage(image!.value, (error as Error).toString())
+				createTemporaryImage(image.value, (error as Error).toString())
 			}
 		}
 	}
@@ -68,7 +75,13 @@ const useUploadProfileImage = (photoURL: string) => {
 		file: File,
 		setUploadProgress: Dispatch<SetStateAction<number>>
 	): Promise<{ status: number; data: string }> => {
-		const storageRef = ref(storage, `images/${file.name}`)
+		// Namespace by user and timestamp so users cannot overwrite each
+		// other's images when they upload files with the same name
+		const userId = auth.currentUser?.uid ?? 'anonymous'
+		const storageRef = ref(
+			storage,
+			`images/${userId}/${Date.now()}-${file.name}`
+		)
 
 		const uploadTask = uploadBytesResumable(storageRef, file)
 
@@ -88,13 +101,17 @@ const useUploadProfileImage = (photoURL: string) => {
 	}
 
 	const saveProfileImage = () => {
-		updateUserProfileIcon(image!.value).then(() => {
-			setUploadProgress(0)
-			showSuccessNotification(
-				showModal,
-				'Your profile was successfully updated'
-			)
-		})
+		updateUserProfileIcon(image.value)
+			.then(() => {
+				setUploadProgress(0)
+				showSuccessNotification(
+					showModal,
+					'Your profile was successfully updated'
+				)
+			})
+			.catch(() => {
+				showErrorNotification(showModal, 'An error has occurred')
+			})
 	}
 
 	useEffect(() => {

@@ -8,15 +8,6 @@ export const getUserProfileInfo = async (
 	const userPath = `users/${userId}`
 	const userRef = ref(database, userPath)
 
-	return new Promise(async resolve => {
-		get(userRef).then(snapshot => {
-			let userInfo = null
-
-			if (snapshot.exists()) {
-				userInfo = snapshot.val()
-			}
-
-			resolve(userInfo)
-		})
-	})
+	const snapshot = await get(userRef)
+	return snapshot.exists() ? snapshot.val() : null
 }

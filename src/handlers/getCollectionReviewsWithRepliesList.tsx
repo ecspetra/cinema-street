@@ -3,11 +3,11 @@ import { IReviewItemCard } from '../../interfaces'
 import { UserCollections } from '@/constants/enum'
 import { getReviewFromAnotherUserCollection } from '@/firebase/handlers/reviewAndReplyHandlers/getReviewFromAnotherUserCollection'
 
-export const getCollectionReviewsWithRepliesList = (
+export const getCollectionReviewsWithRepliesList = async (
 	collectionOwnerId: string,
 	collectionReplies: IReviewItemCard[]
-) => {
-	return new Promise(async resolve => {
+): Promise<IReviewItemCard[]> => {
+	{
 		let reviews: IReviewItemCard[]
 
 		const filteredReplies = collectionReplies.filter(
@@ -22,12 +22,20 @@ export const getCollectionReviewsWithRepliesList = (
 			reviewId: string,
 			collectionType: UserCollections.movie | UserCollections.tv
 		) => {
-			const result = await fetchItemData(
-				collectionType,
-				reviewedItemId,
-				'/reviews'
-			)
-			const fetchedReview = result.results.find(
+			let result
+
+			try {
+				result = await fetchItemData(
+					collectionType,
+					reviewedItemId,
+					'/reviews'
+				)
+			} catch (error) {
+				// One unavailable movie should not break the whole collection
+				return null
+			}
+
+			const fetchedReview = (result.results ?? []).find(
 				(item: IReviewItemCard) => item.id === reviewId
 			)
 
@@ -108,6 +116,6 @@ export const getCollectionReviewsWithRepliesList = (
 
 		reviews = [...movieReviews, ...tvShowReviews]
 
-		resolve(reviews.filter(item => item !== undefined))
-	})
+		return reviews.filter(item => item !== undefined)
+	}
 }

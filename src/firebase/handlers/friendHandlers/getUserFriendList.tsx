@@ -1,21 +1,13 @@
 import { IFullUserInfo } from '../../../../interfaces'
 import { getUserProfileInfo } from '@/firebase/handlers/profileHandlers/getUserProfileInfo'
 
-export const getUserFriendList = (
+export const getUserFriendList = async (
 	friendIdsList: { userId: string }[]
 ): Promise<IFullUserInfo[]> => {
-	return new Promise(async resolve => {
-		let friendsWithFullUserInfo: IFullUserInfo[] = []
+	const friends = await Promise.all(
+		Object.keys(friendIdsList).map(userId => getUserProfileInfo(userId))
+	)
 
-		const promises = Object.keys(friendIdsList).map(
-			async (userId: string) => {
-				const userInfo = await getUserProfileInfo(userId)
-				friendsWithFullUserInfo.push(userInfo)
-			}
-		)
-
-		await Promise.all(promises)
-
-		resolve(friendsWithFullUserInfo)
-	})
+	// Skip friends whose profiles no longer exist
+	return friends.filter(friend => friend && friend.info)
 }

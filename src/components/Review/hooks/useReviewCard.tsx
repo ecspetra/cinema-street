@@ -35,29 +35,38 @@ const useReviewCard = (collectionInfo: CollectionInfo, userId: string) => {
 					| UserCollections.replies,
 				reviewedItemCollectionType: collectionType!,
 			}
-			removeReviewOrReply(id, itemConfig)
+			removeReviewOrReply(id, itemConfig).catch(() => {
+				// Removal failed: show the card again
+				setIsMounted(true)
+			})
 		}, 500)
 	}
 
 	useEffect(() => {
-		getReplyListFromStorage(reviewedItemId!, id, collectionType!).then(
+		if (reviewedItemId === undefined || !collectionType) return
+
+		getReplyListFromStorage(reviewedItemId, id, collectionType).then(
 			data => {
 				setReplies(data)
 			}
 		)
-	}, [])
+	}, [reviewedItemId, id, collectionType])
 
 	useEffect(() => {
 		if (isItemFromDB) {
 			getUserProfileInfo(authorId!)
 				.then(data => {
+					// The author may have deleted their account
+					if (!data?.info) return
+
 					setAuthorInfo({
 						userId: data.info.id,
 						photoURL: data.info.photoURL,
 						displayName: data.info.displayName,
 					})
 				})
-				.then(() => {
+				.catch(() => {})
+				.finally(() => {
 					setIsMounted(true)
 				})
 		} else {

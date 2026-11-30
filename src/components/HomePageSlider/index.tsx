@@ -23,7 +23,7 @@ const HomePageSlider: FC<PropsType> = ({ itemsList }) => {
 				className='-mb-72 after:h-full'
 			/>
 			<Title>Upcoming movies</Title>
-			<div className='bg-white p-1 flex flex-wrap md:flex-nowrap justify-between items-stretch md:max-h-[500px] mb-16 mt-44 md:mt-0'>
+			<div className='bg-gray-500 p-[1px] flex flex-wrap md:flex-nowrap justify-between items-stretch md:max-h-[500px] mb-16 mt-44 md:mt-0'>
 				{videoSrc ? (
 					<ReactPlayer
 						url={`https://www.youtube.com/watch?v=${videoSrc}`}

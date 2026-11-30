@@ -63,7 +63,7 @@ const useSearchLogic = ({
 		useClickOutsideContainer(containerRef, searchQuery.length > 0)
 	const urlToFetchWithSearchQuery = urlToFetch.replace(
 		'{searchQuery}',
-		searchQuery
+		encodeURIComponent(searchQuery.trim())
 	)
 	const isShowClearButton =
 		searchQuery.length > 0 || (isSearchApplied as boolean)
@@ -88,7 +88,7 @@ const useSearchLogic = ({
 	const handleSearch = async (event: FormEvent) => {
 		event.preventDefault()
 
-		const isFormValid = searchQuery.length > 0
+		const isFormValid = searchQuery.trim().length > 0
 
 		if (isFormValid && isTouched) {
 			;(onSearch as Dispatch<SetStateAction<string>>)(
@@ -102,41 +102,43 @@ const useSearchLogic = ({
 	}
 
 	useEffect(() => {
-		const fetchData = async () => {
-			const abortController = new AbortController()
-			const signal = abortController.signal
+		if (searchQuery.trim().length === 0) return
 
+		// One controller per query: the cleanup aborts the previous request so a
+		// slow, older response can never overwrite newer results.
+		const abortController = new AbortController()
+
+		const fetchData = async () => {
 			setResults([])
 			setError('')
 			setIsSearchQueryUpdate(true)
 
 			try {
-				if (signal) {
-					const data = await getResultsByPage(
-						urlToFetchWithSearchQuery,
-						1,
-						signal
-					)
+				const data = await getResultsByPage(
+					urlToFetchWithSearchQuery,
+					1,
+					abortController.signal
+				)
 
-					setResults(data.items)
-					setIsMoreDataAvailable(data.isMoreDataAvailable)
-					setIsSearchQueryUpdate(false)
-				}
+				setResults(data.items)
+				setIsMoreDataAvailable(data.isMoreDataAvailable)
 			} catch (error) {
+				if (abortController.signal.aborted) return
 				setError('Error fetching data')
 			} finally {
-				abortController.abort()
+				if (!abortController.signal.aborted) {
+					setIsSearchQueryUpdate(false)
+				}
 			}
 		}
 
-		if (searchQuery.length > 0) {
-			if (!isOpen) onOpenContainer()
+		if (!isOpen) onOpenContainer()
 
-			const timeoutId = setTimeout(fetchData, 500)
+		const timeoutId = setTimeout(fetchData, 500)
 
-			return () => {
-				clearTimeout(timeoutId)
-			}
+		return () => {
+			clearTimeout(timeoutId)
+			abortController.abort()
 		}
 	}, [searchQuery, urlToFetchWithSearchQuery])
 

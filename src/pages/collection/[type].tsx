@@ -10,6 +10,7 @@ import { IFetchedResult, IItemCard } from '../../../interfaces'
 import { UserCollections } from '@/constants/enum'
 import { getSpecificCollectionPage } from '@/handlers/getSpecificCollectionPage'
 import Loader from '@/components/Loader'
+import ErrorScreen from '@/app/components/UI/Error/ErrorScreen'
 
 const SpecificCollectionPage = ({
 	specificCollectionPageProps,
@@ -18,12 +19,16 @@ const SpecificCollectionPage = ({
 }) => {
 	const [itemsList, setItemsList] =
 		useState<IFetchedResult<IItemCard> | null>(null)
+	const [isFailed, setIsFailed] = useState<boolean>(false)
 	const router = useRouter()
 	const { userId } = useAuth()
+	const listTitles: Record<string, string> = {
+		[UserCollections.movie]: 'Movies from your collection',
+		[UserCollections.tv]: 'TV shows from your collection',
+		[UserCollections.person]: 'Persons from your collection',
+	}
 	const listTitle =
-		router.query.type === UserCollections.movie
-			? 'Movies from your collection'
-			: 'Persons from your collection'
+		listTitles[router.query.type as string] ?? 'Your collection'
 	const collectionType = router.query.type as
 		| UserCollections.movie
 		| UserCollections.tv
@@ -33,15 +38,23 @@ const SpecificCollectionPage = ({
 		const getCollectionItemsList = async () => {
 			const userIdFromUrl = router.query.uid as string
 
+			let isRedirecting = false
+
 			const collectionItemsList = await getSpecificCollectionPage(
 				userIdFromUrl,
 				collectionType,
 				userId,
 				url => {
+					isRedirecting = true
 					router.push(url)
 				}
 			)
-			setItemsList(collectionItemsList as IFetchedResult<IItemCard>)
+
+			if (collectionItemsList) {
+				setItemsList(collectionItemsList as IFetchedResult<IItemCard>)
+			} else if (!isRedirecting) {
+				setIsFailed(true)
+			}
 		}
 
 		if (!specificCollectionPageProps) {
@@ -49,7 +62,13 @@ const SpecificCollectionPage = ({
 		} else setItemsList(specificCollectionPageProps)
 	}, [specificCollectionPageProps])
 
-	if (!itemsList) return <Loader className='bg-transparent' />
+	if (!itemsList) {
+		return isFailed ? (
+			<ErrorScreen title='Something went wrong' text='No data found' />
+		) : (
+			<Loader className='bg-transparent' />
+		)
+	}
 
 	return (
 		<>
@@ -75,16 +94,26 @@ export const getServerSideProps = async (ctx: NextPageContext) => {
 
 	const cookies = await parseCookies(ctx.req!)
 	const userId = cookies.uid
+	let redirectUrl: string | null = null
+	let collectionItemsList = null
 
-	const collectionItemsList = await getSpecificCollectionPage(
-		userIdFromUrl,
-		collectionType,
-		userId,
-		url => {
-			ctx.res?.writeHead(302, { Location: url })
-			ctx.res?.end()
-		}
-	)
+	try {
+		collectionItemsList = await getSpecificCollectionPage(
+			userIdFromUrl,
+			collectionType,
+			userId,
+			url => {
+				redirectUrl = url
+			}
+		)
+	} catch (error) {
+		// Fall back to client-side fetching, which shows an error screen
+		collectionItemsList = null
+	}
+
+	if (redirectUrl) {
+		return { redirect: { destination: redirectUrl, permanent: false } }
+	}
 
 	return {
 		props: {

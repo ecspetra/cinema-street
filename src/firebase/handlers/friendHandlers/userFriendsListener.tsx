@@ -28,7 +28,15 @@ export const userFriendsListener = (
 
 		if (isOldFriendListEmpty || !isNewFriendExistsInOldFriendList) {
 			const newFriendInfo = await getUserProfileInfo(newFriendId)
-			setFriends(prevItems => [newFriendInfo, ...prevItems])
+
+			// Deleted accounts have no profile to show
+			if (!newFriendInfo?.info) return
+
+			setFriends(prevItems =>
+				prevItems.some(item => item.info.id === newFriendInfo.info.id)
+					? prevItems
+					: [newFriendInfo, ...prevItems]
+			)
 		}
 	}
 

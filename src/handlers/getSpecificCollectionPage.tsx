@@ -1,5 +1,8 @@
 import { UserCollections } from '@/constants/enum'
-import { CURRENT_USER_COLLECTION_PAGE } from '@/constants/paths'
+import {
+	COLLECTION_PAGE,
+	CURRENT_USER_COLLECTION_PAGE,
+} from '@/constants/paths'
 import { IFetchedResult, IItemCard } from '../../interfaces'
 import { getCollectionItemsList } from '@/firebase/handlers/userCollectionHandlers/getCollectionItemsList'
 
@@ -13,21 +16,20 @@ export const getSpecificCollectionPage = async (
 	userId: string | undefined,
 	redirect: (url: string) => void
 ): Promise<IFetchedResult<IItemCard> | null> => {
-	const areBothIdsNotPresented = !userId && !userIdFromUrl
-
-	if (areBothIdsNotPresented) {
-		redirect('/404')
+	// Not logged in: the general collection page shows the sign-in prompt
+	if (!userId) {
+		redirect(COLLECTION_PAGE)
+		return null
 	}
 
-	const isOneOfIdsNotPresented = !userId || !userIdFromUrl
-	const areUserIdsPresentedButDifferent =
-		userId && userIdFromUrl && userId !== userIdFromUrl
+	const ownCollectionPage = CURRENT_USER_COLLECTION_PAGE.replace(
+		'{userId}',
+		userId
+	)
 
-	const isRedirectToGeneralCollectionPage =
-		areUserIdsPresentedButDifferent || isOneOfIdsNotPresented
-
-	if (isRedirectToGeneralCollectionPage) {
-		redirect(CURRENT_USER_COLLECTION_PAGE.replace('{userId}', userId!))
+	if (!userIdFromUrl || userId !== userIdFromUrl) {
+		redirect(ownCollectionPage)
+		return null
 	}
 
 	try {
@@ -39,7 +41,8 @@ export const getSpecificCollectionPage = async (
 		const isEmptyCollectionTypePage = !collectionItemsList.items.length
 
 		if (isEmptyCollectionTypePage) {
-			redirect(CURRENT_USER_COLLECTION_PAGE.replace('{userId}', userId!))
+			redirect(ownCollectionPage)
+			return null
 		}
 		return collectionItemsList as IFetchedResult<IItemCard>
 	} catch (error) {

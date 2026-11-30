@@ -29,58 +29,38 @@ export const removeReviewOrReply = async (
 		generalCollectionPathForReviewOrReply
 	)
 
-	return new Promise(async resolve => {
-		let isReviewOrReplyRemovedFromCollection = false
+	if (collectionType === UserCollections.reviews) {
+		const removeRepliesForReview = async (isUserCollection: boolean) => {
+			const repliesPath = isUserCollection
+				? `users/${userId}/collection/replies/${reviewedItemCollectionType}`
+				: `${reviewedItemCollectionType}/${reviewedItemId}/replies`
+			const snapshot = await get(ref(database, repliesPath))
+			const removals: Promise<void>[] = []
 
-		if (collectionType === UserCollections.reviews) {
-			const collectionPathForReply = `users/${userId}/collection/replies/${reviewedItemCollectionType}/`
-			const generalCollectionPathForReply = `${reviewedItemCollectionType}/${reviewedItemId}/replies/`
-			const collectionRefForReply = ref(database, collectionPathForReply)
-			const generalCollectionRefForReply = ref(
-				database,
-				generalCollectionPathForReply
-			)
-
-			const removeRepliesForReviewInCollection = async (
-				isRemoveFromUserCollection: boolean = false
-			) => {
-				const snapshot = isRemoveFromUserCollection
-					? await get(collectionRefForReply)
-					: await get(generalCollectionRefForReply)
-
-				if (snapshot.exists()) {
-					snapshot.forEach(childSnapshot => {
-						const reply = childSnapshot.val()
-						if (reply.reviewId === itemId) {
-							const replyPath = isRemoveFromUserCollection
-								? `users/${userId}/collection/replies/${reviewedItemCollectionType}/${childSnapshot.key}`
-								: `${reviewedItemCollectionType}/${reviewedItemId}/replies/${childSnapshot.key}`
-							const replyRef = ref(database, replyPath)
-							remove(replyRef)
-						}
-					})
+			snapshot.forEach(childSnapshot => {
+				if (childSnapshot.val().reviewId === itemId) {
+					removals.push(
+						remove(ref(database, `${repliesPath}/${childSnapshot.key}`))
+					)
 				}
-			}
+			})
 
-			await removeRepliesForReviewInCollection()
-			await removeRepliesForReviewInCollection(true)
+			await Promise.all(removals)
 		}
 
-		remove(collectionRefForReviewOrReply).then(() => {
-			remove(generalCollectionRefForReviewOrReply)
-				.then(() =>
-					removeAllReviewOrReplyReactions(
-						userId,
-						itemId,
-						reviewedItemId,
-						collectionType,
-						reviewedItemCollectionType
-					)
-				)
-				.then(() => {
-					isReviewOrReplyRemovedFromCollection = true
-				})
-		})
-		resolve(isReviewOrReplyRemovedFromCollection)
-	})
+		await removeRepliesForReview(false)
+		await removeRepliesForReview(true)
+	}
+
+	await remove(collectionRefForReviewOrReply)
+	await remove(generalCollectionRefForReviewOrReply)
+	await removeAllReviewOrReplyReactions(
+		userId,
+		itemId,
+		reviewedItemId,
+		collectionType,
+		reviewedItemCollectionType
+	)
+
+	return true
 }

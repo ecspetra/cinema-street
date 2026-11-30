@@ -101,7 +101,6 @@ const MovieOrTVShowBasicInfo: FC<PropsType> = ({
 					<Image
 						src={imageFullSrc}
 						defaultImage={defaultMovieImage}
-						className='border-4'
 					/>
 				</div>
 			</div>

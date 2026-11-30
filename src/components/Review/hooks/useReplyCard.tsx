@@ -13,13 +13,17 @@ const useReplyCard = (authorId: string) => {
 	useEffect(() => {
 		getUserProfileInfo(authorId)
 			.then(data => {
+				// The author may have deleted their account
+				if (!data?.info) return
+
 				setAuthorInfo({
 					userId: data.info.id,
 					photoURL: data.info.photoURL,
 					displayName: data.info.displayName,
 				})
 			})
-			.then(() => {
+			.catch(() => {})
+			.finally(() => {
 				setIsMounted(true)
 			})
 	}, [])

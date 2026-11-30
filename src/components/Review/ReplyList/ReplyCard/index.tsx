@@ -16,6 +16,8 @@ import useReviewCardContentLength from '@/components/Review/hooks/useReviewCardC
 import useReplyEditForm from '@/components/Review/hooks/useReplyEditForm'
 import useReplyCard from '@/components/Review/hooks/useReplyCard'
 import { removeReviewOrReply } from '@/firebase/handlers/reviewAndReplyHandlers/removeReviewOrReply'
+import { useModal } from '@/context/ModalProvider'
+import { showErrorNotification } from '@/handlers/handleModals'
 
 type PropsType = {
 	reviewedItemId: number
@@ -55,6 +57,8 @@ const ReplyCard: FC<PropsType> = ({
 		toggleReviewContentLength,
 	} = useReviewCardContentLength(content)
 
+	const { showModal } = useModal()
+
 	const removeReplyCard = () => {
 		const itemConfig = {
 			reviewedItemId: reviewedItemId!,
@@ -64,7 +68,9 @@ const ReplyCard: FC<PropsType> = ({
 				| UserCollections.replies,
 			reviewedItemCollectionType: collectionType!,
 		}
-		removeReviewOrReply(id, itemConfig)
+		removeReviewOrReply(id, itemConfig).catch(() => {
+			showErrorNotification(showModal, 'An error has occurred')
+		})
 	}
 
 	return (

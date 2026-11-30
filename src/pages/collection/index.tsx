@@ -106,15 +106,25 @@ export const getServerSideProps = async (ctx: NextPageContext) => {
 	const userIdFromUrl = ctx.query.uid as string
 	const cookies = await parseCookies(ctx.req!)
 	const userId = cookies.uid
+	let redirectUrl: string | null = null
+	let generalCollection = null
 
-	const generalCollection = await getGeneralCollectionPage(
-		userIdFromUrl,
-		userId,
-		url => {
-			ctx.res?.writeHead(302, { Location: url })
-			ctx.res?.end()
-		}
-	)
+	try {
+		generalCollection = await getGeneralCollectionPage(
+			userIdFromUrl,
+			userId,
+			url => {
+				redirectUrl = url
+			}
+		)
+	} catch (error) {
+		// Fall back to client-side fetching, which shows an error screen
+		generalCollection = null
+	}
+
+	if (redirectUrl) {
+		return { redirect: { destination: redirectUrl, permanent: false } }
+	}
 
 	return {
 		props: {

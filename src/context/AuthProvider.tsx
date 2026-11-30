@@ -24,23 +24,27 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 	const [currentUser, setCurrentUser] = useState<User | null>(null)
 	const [isLoading, setIsLoading] = useState<boolean>(true)
 
-	const updateUserProfile = async () => {
-		if (currentUser) {
-			setIsLoading(true)
+	// Bumped after reload() so consumers re-render with the refreshed profile.
+	// reload() mutates the same User object, so setCurrentUser alone would not
+	// trigger a render, and toggling isLoading would unmount the whole app.
+	const [, setProfileVersion] = useState<number>(0)
+	const currentPhotoURL = currentUser?.photoURL ?? ''
+	const currentUserName = currentUser?.displayName ?? ''
 
-			try {
-				await reload(currentUser)
-				const updatedUser = auth.currentUser
-				setCurrentUser(updatedUser)
-				setIsLoading(false)
-			} catch (error) {
-				setIsLoading(false)
-			}
+	const updateUserProfile = async () => {
+		if (!currentUser) return
+
+		try {
+			await reload(currentUser)
+			setCurrentUser(auth.currentUser)
+			setProfileVersion(version => version + 1)
+		} catch (error) {
+			console.error('Failed to reload user profile', error)
 		}
 	}
 
 	useEffect(() => {
-		const unsubscribe = onAuthStateChanged(auth, async user => {
+		const unsubscribe = onAuthStateChanged(auth, user => {
 			setCurrentUser(user)
 			setIsLoading(false)
 
@@ -51,29 +55,26 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 			}
 		})
 
-		if (currentUser) {
-			const oldUserProfileData = {
-				userId: currentUser?.uid,
-				photoURL: currentUser?.photoURL ?? '',
-				userName: currentUser?.displayName ?? '',
-			}
+		return unsubscribe
+	}, [])
 
-			const unsubscribeUserProfile = userContextListener(
-				oldUserProfileData,
-				updateUserProfile
-			)
+	useEffect(() => {
+		if (!currentUser) return
 
-			return unsubscribeUserProfile
+		const oldUserProfileData = {
+			userId: currentUser.uid,
+			photoURL: currentPhotoURL,
+			userName: currentUserName,
 		}
 
-		return unsubscribe
-	}, [currentUser])
+		return userContextListener(oldUserProfileData, updateUserProfile)
+	}, [currentUser, currentPhotoURL, currentUserName])
 
 	const value: AuthContextType = {
 		isLoggedIn: currentUser !== null,
 		userId: currentUser?.uid ?? '',
-		photoURL: currentUser?.photoURL ?? '',
-		userName: currentUser?.displayName ?? '',
+		photoURL: currentPhotoURL,
+		userName: currentUserName,
 		updateUserProfile,
 	}
 

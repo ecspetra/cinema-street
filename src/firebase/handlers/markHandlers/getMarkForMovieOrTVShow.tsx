@@ -3,7 +3,7 @@ import { get, ref } from 'firebase/database'
 import { database } from '@/firebase/config'
 import { UserCollections } from '@/constants/enum'
 
-export const getMarkForMovieOrTVShow = (
+export const getMarkForMovieOrTVShow = async (
 	userId: string,
 	markConfig: {
 		markedItemId: number
@@ -14,21 +14,16 @@ export const getMarkForMovieOrTVShow = (
 	const marksCollectionPath = `users/${userId}/collection/marks/${collectionType}`
 	const marksCollectionRef = ref(database, marksCollectionPath)
 
-	return new Promise(async resolve => {
-		get(marksCollectionRef).then(snapshot => {
-			let mark
+	const snapshot = await get(marksCollectionRef)
+	let mark: IMarkFromDB | undefined
 
-			snapshot.forEach(childSnapshot => {
-				const markFromStorage = {
-					key: childSnapshot.key,
-					data: childSnapshot.val(),
-				}
+	snapshot.forEach(childSnapshot => {
+		const data = childSnapshot.val()
 
-				if (markFromStorage.data.markedItemId === markedItemId)
-					mark = markFromStorage
-			})
-
-			resolve(mark)
-		})
+		if (data.markedItemId === markedItemId) {
+			mark = { key: childSnapshot.key, data } as IMarkFromDB
+		}
 	})
+
+	return mark
 }

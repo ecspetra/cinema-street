@@ -14,7 +14,7 @@ const useProfileEditCredentialForm = (
 	const { showModal } = useModal()
 	const isEmailValid = /\S+@\S+\.\S+/.test(state.formData.email.value)
 	const isOldPasswordValid = state.formData.oldPassword.value.length > 0
-	const isNewPasswordValid = state.formData.newPassword.value.length > 6
+	const isNewPasswordValid = state.formData.newPassword.value.length >= 6
 	const isNewPasswordSameAsOldPassword =
 		state.formData.newPassword.value === state.formData.oldPassword.value
 
