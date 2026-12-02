@@ -4,17 +4,13 @@ import { getCollectionItemsList } from '@/firebase/handlers/userCollectionHandle
 import { specificCollectionListener } from '@/firebase/handlers/userCollectionHandlers/specificCollectionListener'
 import { SPECIFIC_COLLECTION_PAGE_SIZE } from '@/handlers/getSpecificCollectionPage'
 import { mergeUniqueById } from '@/handlers/mergeUniqueById'
-import { UserCollections } from '@/constants/enum'
+import { ItemCollectionType } from '@/constants/enum'
 import { IItemCard } from '../../../../interfaces'
 
-// One kind of item from the signed-in user's collection, page by page
 const useSpecificCollectionItemsList = (
 	initialItems: IItemCard[],
 	initialHasMore: boolean,
-	collectionType:
-		| UserCollections.movie
-		| UserCollections.tv
-		| UserCollections.person
+	collectionType: ItemCollectionType
 ) => {
 	const { userId } = useAuth()
 	const [items, setItems] = useState<IItemCard[]>(initialItems)
@@ -27,12 +23,13 @@ const useSpecificCollectionItemsList = (
 		setHasMore(initialHasMore)
 	}, [initialItems, initialHasMore])
 
-	// Cards removed with their collection button leave the list
 	useEffect(() => {
 		if (!userId) return
 
 		return specificCollectionListener(userId, collectionType, removedId =>
-			setItems(prevItems => prevItems.filter(item => item.id !== removedId))
+			setItems(prevItems =>
+				prevItems.filter(item => item.id !== removedId)
+			)
 		)
 	}, [userId, collectionType])
 
@@ -55,7 +52,6 @@ const useSpecificCollectionItemsList = (
 			.finally(() => setIsLoading(false))
 	}, [userId, collectionType, lastItemId])
 
-	// Every shown card was removed but the collection has more
 	useEffect(() => {
 		if (!items.length && hasMore && !isLoading) showMore()
 	}, [items.length, hasMore, isLoading, showMore])

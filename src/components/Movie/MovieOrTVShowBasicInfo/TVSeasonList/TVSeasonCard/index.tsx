@@ -1,11 +1,11 @@
 import { FC } from 'react'
-import moment from 'moment'
 import { faStar } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import Title from '@/app/components/UI/Title/Title'
 import Image from '@/components/Images/Image'
 import defaultMovieImage from '@/app/assets/images/default-movie-image.svg'
-import { CARD_IMAGE_SRC } from '@/constants/images'
+import { formatDate } from '@/handlers/formatters'
+import { getTmdbImageUrl } from '@/constants/images'
 import { ITVSeasonCard } from '../../../../../../interfaces'
 
 type PropsType = {
@@ -26,7 +26,7 @@ const TVSeasonCard: FC<PropsType> = ({ season }) => {
 		<article className='flex items-start gap-4'>
 			<Image
 				className='!w-20 sm:!w-24 flex-none'
-				src={poster_path ? CARD_IMAGE_SRC.replace('{imageSrc}', poster_path) : ''}
+				src={getTmdbImageUrl(poster_path, 'card')}
 				defaultImage={defaultMovieImage}
 				alt={`Poster of ${name}`}
 			/>
@@ -34,7 +34,9 @@ const TVSeasonCard: FC<PropsType> = ({ season }) => {
 				<Title variant='h3'>{name}</Title>
 				<div className='mb-3 flex flex-col text-sm'>
 					{air_date && (
-						<span>Air date: {moment(air_date).format('Do MMM YYYY')}</span>
+						<span>
+							Air date: {formatDate(air_date, 'Do MMM YYYY')}
+						</span>
 					)}
 					<span>Number of episodes: {episode_count}</span>
 					{vote_average > 0 && (
@@ -48,7 +50,9 @@ const TVSeasonCard: FC<PropsType> = ({ season }) => {
 					)}
 				</div>
 				{overview && (
-					<p className='text-sm sm:text-base text-gray-400'>{overview}</p>
+					<p className='text-sm sm:text-base text-gray-400'>
+						{overview}
+					</p>
 				)}
 			</div>
 		</article>

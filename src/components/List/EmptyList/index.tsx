@@ -1,6 +1,5 @@
-import Title from '@/app/components/UI/Title/Title'
 import { FC } from 'react'
-import classNames from 'classnames'
+import Section from '@/components/Section'
 
 type PropsType = {
 	title?: string
@@ -14,13 +13,10 @@ const EmptyList: FC<PropsType> = ({
 	text = 'No items yet',
 	variant = 'h1',
 	className,
-}) => {
-	return (
-		<div className={classNames('section', className)}>
-			{title && <Title variant={variant}>{title}</Title>}
-			<p>{text}</p>
-		</div>
-	)
-}
+}) => (
+	<Section title={title} titleVariant={variant} className={className}>
+		<p>{text}</p>
+	</Section>
+)
 
 export default EmptyList

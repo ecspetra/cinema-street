@@ -25,9 +25,8 @@ const TrailerButton: FC<PropsType> = ({ videoKey }) => {
 			</Button>
 			<dialog
 				ref={dialogRef}
-				className='media-dialog'
+				className='m-auto w-[min(960px,94vw)] p-0 overflow-hidden bg-black text-white border-0 rounded-lg backdrop:bg-[rgb(10_8_22/0.9)]'
 				aria-label='Trailer'
-				// Unmounting the player on close stops the video
 				onClose={() => setIsOpen(false)}
 			>
 				<button

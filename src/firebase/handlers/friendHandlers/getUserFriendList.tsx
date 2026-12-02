@@ -8,6 +8,5 @@ export const getUserFriendList = async (
 		Object.keys(friendIds).map(getUserProfileInfo)
 	)
 
-	// Skip friends whose profiles no longer exist
 	return friends.filter((friend): friend is IUserRecord => !!friend?.info)
 }

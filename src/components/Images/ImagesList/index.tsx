@@ -2,13 +2,13 @@ import { FC } from 'react'
 import { uuidv4 } from '@firebase/util'
 import Image from '@/components/Images/Image'
 import ImagesSlider from '@/components/Images/ImagesSlider'
+import Section from '@/components/Section'
 import EmptyList from '@/components/List/EmptyList'
-import ShowAllButton from '@/components/List/ShowAllButton'
-import Title from '@/app/components/UI/Title/Title'
+import ShowMoreButton from '@/components/List/ShowMoreButton'
 import defaultMovieImage from '@/app/assets/images/default-movie-image.svg'
 import { useModal } from '@/context/ModalProvider'
 import useItemsToShow from '@/hooks/useItemsToShow'
-import { SLIDER_IMAGE_SRC } from '@/constants/images'
+import { getTmdbImageUrl } from '@/constants/images'
 import { IBackdrop } from '../../../../interfaces'
 
 type PropsType = {
@@ -18,8 +18,13 @@ type PropsType = {
 
 const ImagesList: FC<PropsType> = ({ images, isPersonImages = false }) => {
 	const { showModal } = useModal()
-	const { itemsToShow, toggleItemsToShow, isShowMoreButton, buttonText, listRef } =
-		useItemsToShow(images, 12)
+	const {
+		itemsToShow,
+		toggleItemsToShow,
+		isShowMoreButton,
+		buttonText,
+		listRef,
+	} = useItemsToShow(images, 12)
 	const aspectClassName = isPersonImages ? 'aspect-[2/3]' : 'aspect-video'
 
 	const openSlider = (idx: number) => {
@@ -41,8 +46,7 @@ const ImagesList: FC<PropsType> = ({ images, isPersonImages = false }) => {
 	if (!images.length) return <EmptyList title='Images' />
 
 	return (
-		<section ref={listRef} className='section'>
-			<Title>Images</Title>
+		<Section ref={listRef} title='Images'>
 			<div className='grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2'>
 				{itemsToShow.map((item, idx) => (
 					<button
@@ -55,16 +59,18 @@ const ImagesList: FC<PropsType> = ({ images, isPersonImages = false }) => {
 						<Image
 							alt=''
 							className={aspectClassName}
-							src={SLIDER_IMAGE_SRC.replace('{imageSrc}', item.file_path)}
+							src={getTmdbImageUrl(item.file_path, 'slider')}
 							defaultImage={defaultMovieImage}
 						/>
 					</button>
 				))}
 			</div>
 			{isShowMoreButton && (
-				<ShowAllButton onClick={toggleItemsToShow}>{buttonText}</ShowAllButton>
+				<ShowMoreButton className='mt-8' onClick={toggleItemsToShow}>
+					{buttonText}
+				</ShowMoreButton>
 			)}
-		</section>
+		</Section>
 	)
 }
 

@@ -39,17 +39,19 @@ const UserProfilePage = ({ data }: PropsType) => {
 	const [editMode, setEditMode] = useState<EditMode>(null)
 	const profileId = data?.info.id
 	const isCurrentUserProfile = !!userId && userId === profileId
-	const { isLoadingFriends, isFriend, handleSetNewFriend, openConfirmationPopup } =
-		useFriendsCollection(profileId)
+	const {
+		isLoadingFriends,
+		isFriend,
+		handleSetNewFriend,
+		openConfirmationPopup,
+	} = useFriendsCollection(profileId)
 
-	// Another profile was opened
 	useEffect(() => {
 		setProfile(data?.info ?? null)
 		setFriends(data?.friends ?? [])
 		setEditMode(null)
 	}, [data])
 
-	// The owner sees their edits right away
 	useEffect(() => {
 		if (!isCurrentUserProfile || !profileId) return
 
@@ -93,7 +95,11 @@ const UserProfilePage = ({ data }: PropsType) => {
 							/>
 						)}
 						{isCurrentUserProfile && (
-							<Dropdown icon='settings' label='Edit profile' className='!top-0 !right-0'>
+							<Dropdown
+								icon='settings'
+								label='Edit profile'
+								className='!top-0 !right-0'
+							>
 								<DropdownItem
 									label='Edit info'
 									icon={faPenToSquare}
@@ -114,7 +120,10 @@ const UserProfilePage = ({ data }: PropsType) => {
 					</div>
 					<div className='w-full min-w-0'>
 						{editMode === 'info' ? (
-							<EditProfileForm profileInfo={profile} onFormClose={closeForm} />
+							<EditProfileForm
+								profileInfo={profile}
+								onFormClose={closeForm}
+							/>
 						) : editMode === 'credentials' ? (
 							<EditCredentialForm
 								currentEmail={profile.email}
@@ -132,7 +141,11 @@ const UserProfilePage = ({ data }: PropsType) => {
 						/>
 						<FriendList
 							friends={friends}
-							onRemove={isCurrentUserProfile ? openConfirmationPopup : undefined}
+							onRemove={
+								isCurrentUserProfile
+									? openConfirmationPopup
+									: undefined
+							}
 						/>
 					</div>
 				</div>
@@ -150,9 +163,12 @@ const UserProfilePage = ({ data }: PropsType) => {
 
 export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
 	try {
-		return { props: { data: await getUserProfilePageData(String(ctx.query.id)) } }
+		return {
+			props: { data: await getUserProfilePageData(String(ctx.query.id)) },
+		}
 	} catch (error) {
-		if (error instanceof UserNotFoundError) return { notFound: true as const }
+		if (error instanceof UserNotFoundError)
+			return { notFound: true as const }
 		return { props: { data: null } }
 	}
 }

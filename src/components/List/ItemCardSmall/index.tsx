@@ -7,21 +7,18 @@ import defaultMovieImage from '@/app/assets/images/default-movie-image.svg'
 import defaultUserImage from '@/app/assets/images/default-user-image.svg'
 import Image from '@/components/Images/Image'
 import { getCover } from '@/handlers/getCover'
-import { UserCollections } from '@/constants/enum'
-import { CARD_IMAGE_SRC } from '@/constants/images'
+import { UserCollections, ItemCollectionType } from '@/constants/enum'
+import { getTmdbImageUrl } from '@/constants/images'
+import { getItemLink } from '@/constants/paths'
 
 type PropsType = {
 	itemId: number
-	collectionType:
-		| UserCollections.movie
-		| UserCollections.tv
-		| UserCollections.person
+	collectionType: ItemCollectionType
 	mark?: number
 	isLink?: boolean
 	className?: string
 }
 
-// Poster for an item known only by its id, such as a rated or reviewed movie
 const ItemCardSmall: FC<PropsType> = ({
 	itemId,
 	collectionType,
@@ -48,7 +45,7 @@ const ItemCardSmall: FC<PropsType> = ({
 			<Image
 				alt=''
 				className='mb-3'
-				src={coverPath ? CARD_IMAGE_SRC.replace('{imageSrc}', coverPath) : ''}
+				src={getTmdbImageUrl(coverPath, 'card')}
 				defaultImage={
 					collectionType === UserCollections.person
 						? defaultUserImage
@@ -67,7 +64,10 @@ const ItemCardSmall: FC<PropsType> = ({
 	return (
 		<span className={classNames('block flex-none', className)}>
 			{isLink ? (
-				<Link href={`/${collectionType}/${itemId}`} className='block'>
+				<Link
+					href={getItemLink(collectionType, itemId)}
+					className='block'
+				>
 					{card}
 				</Link>
 			) : (

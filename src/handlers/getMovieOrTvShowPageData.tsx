@@ -1,17 +1,16 @@
 import { URL_TO_FETCH_SIMILAR_LIST } from '@/constants/linksToFetch'
 import { fetchItemData } from '@/handlers/fetchItemData'
 import { getResultsByPage } from '@/handlers/getResultsByPage'
-import { UserCollections } from '@/constants/enum'
+import { UserCollections, MediaCollectionType } from '@/constants/enum'
 import {
 	IItemCard,
 	IMovieOrTVShowData,
 	IReviewItemCard,
-	IVideoData,
 } from '../../interfaces'
 import { createItemCard } from '@/handlers/createItemCard'
 import { getMovieOrTVShowReviewListFromStorage } from '@/firebase/handlers/reviewAndReplyHandlers/getMovieOrTVShowReviewListFromStorage'
 
-type MovieOrTVShowType = UserCollections.movie | UserCollections.tv
+type MovieOrTVShowType = MediaCollectionType
 
 export const getUrlToFetchSimilarItems = (
 	itemId: string,
@@ -22,15 +21,6 @@ export const getUrlToFetchSimilarItems = (
 		collectionType
 	)
 
-// First YouTube trailer or teaser, if the item has one
-export const getTrailerKey = (videos: IVideoData[]) =>
-	videos.find(
-		item =>
-			(item.type === 'Teaser' || item.type === 'Trailer') &&
-			item.site === 'YouTube'
-	)?.key ?? ''
-
-// TMDB lists a crew member once per job; show each person once
 const mergeCrewJobs = (crew: IItemCard[]) => {
 	const crewById = new Map<number, IItemCard>()
 

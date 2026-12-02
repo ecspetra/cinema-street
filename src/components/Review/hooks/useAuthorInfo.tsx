@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { getUserProfileInfo } from '@/firebase/handlers/profileHandlers/getUserProfileInfo'
 import { IReviewAuthorInfo, IUserRecord } from '../../../../interfaces'
 
-// Several reviews and replies on a page often share an author
 const authorRequests = new Map<string, Promise<IUserRecord | null>>()
 
 const getAuthor = (authorId: string) => {
@@ -16,8 +15,6 @@ const getAuthor = (authorId: string) => {
 	return request
 }
 
-// Name and photo of a review or reply author from the site. TMDB reviews have
-// no author id; isReady is then true right away.
 const useAuthorInfo = (authorId?: string) => {
 	const [authorInfo, setAuthorInfo] = useState<IReviewAuthorInfo | null>(null)
 	const [isReady, setIsReady] = useState<boolean>(!authorId)
@@ -33,7 +30,6 @@ const useAuthorInfo = (authorId?: string) => {
 		getAuthor(authorId).then(author => {
 			if (!isCurrent) return
 
-			// The author may have deleted their account
 			setAuthorInfo(
 				author?.info
 					? {

@@ -16,8 +16,6 @@ const toReactions = (snapshot: DataSnapshot): IReaction[] => {
 	return reactions
 }
 
-// Keeps likes and dislikes of a review or reply in sync. The callback also
-// receives the current values right away.
 export const reviewOrReplyReactionsListener = (
 	target: IReactionTarget,
 	onChange: (reactions: IAllReactions) => void

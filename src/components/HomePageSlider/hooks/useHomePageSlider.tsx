@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react'
+import { fetchItemData } from '@/handlers/fetchItemData'
+import { getTrailerKey } from '@/handlers/getTrailerKey'
+import { UserCollections } from '@/constants/enum'
 import {
 	IFetchedResult,
 	IMovieOrTVShowBasicInfo,
 	IUpcomingMovieItem,
-	IVideoData,
 } from '../../../../interfaces'
-import { fetchItemData } from '@/handlers/fetchItemData'
-import { UserCollections } from '@/constants/enum'
 
 export interface ISelectedMovie {
-	info: IMovieOrTVShowBasicInfo & { runtime?: number; backdrop_path?: string }
+	info: IMovieOrTVShowBasicInfo & { runtime?: number }
 	cast: { id: number; name: string; profile_path: string | null }[]
 	crew: { id: number; name: string; job: string }[]
 	backdrops: { file_path: string }[]
@@ -17,25 +17,25 @@ export interface ISelectedMovie {
 }
 
 const useHomePageSlider = (itemsList: IFetchedResult<IUpcomingMovieItem>) => {
-	const [selectedItem, setSelectedItem] = useState<IUpcomingMovieItem>(
-		itemsList.items[0]
-	)
+	const [selectedItem, setSelectedItem] = useState<
+		IUpcomingMovieItem | undefined
+	>(itemsList.items[0])
 	const [movie, setMovie] = useState<ISelectedMovie | null>(null)
 	const [isFailed, setIsFailed] = useState<boolean>(false)
+	const selectedId = selectedItem?.id
 
 	useEffect(() => {
-		if (!selectedItem) return
+		if (selectedId === undefined) return
 
-		// Ignore responses for a movie that is no longer selected
 		let isCurrent = true
-		const fetchPart = (query: string) =>
-			fetchItemData(UserCollections.movie, selectedItem.id, query)
+		const fetchPart = (query = '') =>
+			fetchItemData(UserCollections.movie, selectedId, query)
 
 		setMovie(null)
 		setIsFailed(false)
 
 		Promise.all([
-			fetchPart(''),
+			fetchPart(),
 			fetchPart('/credits'),
 			fetchPart('/images'),
 			fetchPart('/videos'),
@@ -43,18 +43,12 @@ const useHomePageSlider = (itemsList: IFetchedResult<IUpcomingMovieItem>) => {
 			.then(([info, credits, images, videos]) => {
 				if (!isCurrent) return
 
-				const trailer = (videos.results ?? []).find(
-					(item: IVideoData) =>
-						(item.type === 'Teaser' || item.type === 'Trailer') &&
-						item.site === 'YouTube'
-				)
-
 				setMovie({
 					info,
 					cast: credits.cast ?? [],
 					crew: credits.crew ?? [],
 					backdrops: images.backdrops ?? [],
-					videoKey: trailer?.key ?? '',
+					videoKey: getTrailerKey(videos.results),
 				})
 			})
 			.catch(() => {
@@ -64,7 +58,7 @@ const useHomePageSlider = (itemsList: IFetchedResult<IUpcomingMovieItem>) => {
 		return () => {
 			isCurrent = false
 		}
-	}, [selectedItem])
+	}, [selectedId])
 
 	return { movie, isFailed, selectedItem, setSelectedItem }
 }

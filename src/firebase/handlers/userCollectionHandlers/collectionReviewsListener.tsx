@@ -4,7 +4,6 @@ import { database } from '@/firebase/config'
 import { UserCollections } from '@/constants/enum'
 import { IReviewItemCard } from '../../../../interfaces'
 
-// Removes and updates reviews on a collection page as their author edits them
 export const collectionReviewsListener = (
 	collectionOwnerId: string,
 	setItems: Dispatch<SetStateAction<IReviewItemCard[]>>

@@ -7,9 +7,6 @@ import {
 } from 'firebase/database'
 import { IReviewItemCard } from '../../../../interfaces'
 
-// Keeps a list of reviews or replies in sync with a database location.
-// onChildAdded also fires once for every existing child, so items already in
-// the list are skipped.
 export const itemListListener = (
 	listRef: DatabaseReference,
 	setItems: Dispatch<SetStateAction<IReviewItemCard[]>>,

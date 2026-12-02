@@ -13,7 +13,6 @@ import { removeCookie, setCookie } from '@/handlers/handleCookies'
 import { userProfileInfoListener } from '@/firebase/handlers/profileHandlers/userProfileInfoListener'
 
 export interface AuthContextType {
-	// False until Firebase has restored the session, including on the server
 	isAuthReady: boolean
 	isLoggedIn: boolean
 	userId: string
@@ -50,7 +49,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 				syncProfile(user)
 				setIsAuthReady(true)
 
-				// The server reads the cookie to render collection pages
 				if (user) {
 					setCookie('uid', user.uid, { path: '/' })
 				} else {
@@ -60,8 +58,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 		[syncProfile]
 	)
 
-	// The database holds the latest name and photo, which the profile page
-	// can change at any time
 	useEffect(() => {
 		if (!currentUser) return
 
@@ -72,13 +68,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 	}, [currentUser])
 
 	const value = useMemo<AuthContextType>(
-		() => ({ isAuthReady, isLoggedIn: !!userId, userId, photoURL, userName }),
+		() => ({
+			isAuthReady,
+			isLoggedIn: !!userId,
+			userId,
+			photoURL,
+			userName,
+		}),
 		[isAuthReady, userId, photoURL, userName]
 	)
 
-	return (
-		<AuthContext.Provider value={value}>
-			{children}
-		</AuthContext.Provider>
-	)
+	return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

@@ -1,14 +1,14 @@
 import { FC } from 'react'
-import Button from '@/app/components/UI/Button'
+import ShowMoreButton from '@/components/List/ShowMoreButton'
 import ReplyCard from '@/components/Review/ReplyList/ReplyCard'
-import usePagedItems from '@/components/Review/hooks/usePagedItems'
-import { UserCollections } from '@/constants/enum'
+import usePagedItems from '@/hooks/usePagedItems'
+import { MediaCollectionType } from '@/constants/enum'
 import { IReviewItemCard } from '../../../../interfaces'
 
 type PropsType = {
 	replies: IReviewItemCard[]
 	reviewedItemId: number
-	collectionType: UserCollections.movie | UserCollections.tv
+	collectionType: MediaCollectionType
 	onReply: (userName: string) => void
 }
 
@@ -35,9 +35,9 @@ const ReplyList: FC<PropsType> = ({
 				/>
 			))}
 			{isShowMoreButton && (
-				<Button className='mx-auto' context='empty' onClick={toggleVisibleItems}>
+				<ShowMoreButton onClick={toggleVisibleItems}>
 					{buttonText}
-				</Button>
+				</ShowMoreButton>
 			)}
 		</div>
 	)

@@ -1,4 +1,4 @@
-import { FC, useEffect, useState, ReactNode } from 'react'
+import { FC, ReactNode, useEffect, useState } from 'react'
 import { useRouter } from 'next/router'
 import Loader from '@/components/Loader'
 
@@ -6,7 +6,6 @@ type PropsType = {
 	children: ReactNode
 }
 
-// Shows a spinner while the next page's data is loading
 const PageLoader: FC<PropsType> = ({ children }) => {
 	const router = useRouter()
 	const [isLoading, setIsLoading] = useState<boolean>(false)
@@ -32,8 +31,8 @@ const PageLoader: FC<PropsType> = ({ children }) => {
 				<div className='fixed inset-0 z-50 flex justify-center items-center pointer-events-none'>
 					<Loader
 						type='static'
+						size='lg'
 						className='!w-12 !h-12 rounded-full text-rose-600 bg-white'
-						isPageLoader
 					/>
 				</div>
 			)}

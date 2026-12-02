@@ -10,7 +10,6 @@ type PropsType = {
 	text?: string
 }
 
-// Shown when a page's data could not be loaded
 const ErrorScreen: FC<PropsType> = ({
 	title = 'Something went wrong',
 	text = 'The page could not be loaded. Please try again.',
@@ -19,10 +18,16 @@ const ErrorScreen: FC<PropsType> = ({
 
 	return (
 		<div className='w-full flex flex-col justify-center items-center flex-1 text-center py-16'>
-			<FontAwesomeIcon icon={faBug} className='text-coral text-2xl mb-4' />
+			<FontAwesomeIcon
+				icon={faBug}
+				className='text-coral text-2xl mb-4'
+			/>
 			<Title variant='h3'>{title}</Title>
 			<p className='text-sm text-gray-500 mb-6'>{text}</p>
-			<Button context='empty' onClick={() => router.replace(router.asPath)}>
+			<Button
+				context='empty'
+				onClick={() => router.replace(router.asPath)}
+			>
 				Try again
 			</Button>
 		</div>

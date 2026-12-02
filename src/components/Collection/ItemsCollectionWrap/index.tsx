@@ -1,10 +1,11 @@
 import { FC } from 'react'
-import Link from 'next/link'
-import ItemCard from '@/components/List/ItemCard'
-import { UserCollections } from '@/constants/enum'
+import ButtonLink from '@/app/components/UI/Button/ButtonLink'
+import ItemCardGrid from '@/components/List/ItemCardGrid'
+import { ItemCollectionType, UserCollections } from '@/constants/enum'
+import { getSpecificCollectionLink } from '@/constants/paths'
 import { IItemCard } from '../../../../interfaces'
 
-const COLLECTION_NAMES = {
+const COLLECTION_NAMES: Record<ItemCollectionType, string> = {
 	[UserCollections.movie]: 'movie',
 	[UserCollections.tv]: 'TV show',
 	[UserCollections.person]: 'person',
@@ -12,11 +13,7 @@ const COLLECTION_NAMES = {
 
 type PropsType = {
 	items: IItemCard[]
-	collectionType:
-		| UserCollections.movie
-		| UserCollections.tv
-		| UserCollections.person
-	// Only the signed-in user's own collection has a page per type
+	collectionType: ItemCollectionType
 	collectionPageOwnerId?: string
 }
 
@@ -26,23 +23,21 @@ const ItemsCollectionWrap: FC<PropsType> = ({
 	collectionPageOwnerId,
 }) => (
 	<>
-		<div className='card-grid'>
-			{items.map(item => (
-				<ItemCard
-					item={item}
-					collectionType={collectionType}
-					key={item.id}
-					isShowButton={false}
-				/>
-			))}
-		</div>
+		<ItemCardGrid
+			items={items}
+			collectionType={collectionType}
+			cardOptions={{ isShowButton: false }}
+		/>
 		{collectionPageOwnerId && (
-			<Link
-				href={`/collection/${collectionType}?uid=${collectionPageOwnerId}`}
-				className='w-full md:w-60 min-h-[44px] text-sm border border-white/40 duration-300 font-medium leading-none rounded hover:border-white hover:bg-white/10 px-4 py-2.5 flex justify-center items-center mx-auto mt-8'
+			<ButtonLink
+				href={getSpecificCollectionLink(
+					collectionType,
+					collectionPageOwnerId
+				)}
+				className='mx-auto mt-8'
 			>
 				{`View ${COLLECTION_NAMES[collectionType]} collection`}
-			</Link>
+			</ButtonLink>
 		)}
 	</>
 )

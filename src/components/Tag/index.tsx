@@ -6,7 +6,6 @@ import { ITag } from '../../../interfaces'
 
 type PropsType = {
 	tag: ITag
-	// Without onClick the tag is plain text
 	onClick?: (tag: ITag) => void
 	isSelected?: boolean
 	isRemovable?: boolean

@@ -1,4 +1,4 @@
-import { FC } from 'react'
+import { forwardRef } from 'react'
 import classNames from 'classnames'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCircleCheck, faXmark } from '@fortawesome/free-solid-svg-icons'
@@ -8,26 +8,33 @@ type PropsType = {
 	type: 'success' | 'error'
 }
 
-const Alert: FC<PropsType> = ({ modalText, type }) => {
-	const isErrorAlert = type === 'error'
+const Alert = forwardRef<HTMLDivElement, PropsType>(
+	({ modalText, type }, ref) => {
+		const isErrorAlert = type === 'error'
 
-	return (
-		<div className='fixed top-0 inset-x-0 z-50 px-4 pt-4 md:pt-12 flex justify-center pointer-events-none'>
+		return (
 			<div
-				role={isErrorAlert ? 'alert' : 'status'}
-				className={classNames(
-					'w-full max-w-md p-4 md:p-6 rounded-lg flex items-center text-sm md:text-base font-semibold pointer-events-auto',
-					isErrorAlert ? 'bg-red-600' : 'bg-green-600'
-				)}
+				ref={ref}
+				className='fixed top-0 inset-x-0 z-50 px-4 pt-4 md:pt-12 flex justify-center pointer-events-none'
 			>
-				<FontAwesomeIcon
-					icon={isErrorAlert ? faXmark : faCircleCheck}
-					className='text-2xl mr-4 flex-none'
-				/>
-				{modalText}
+				<div
+					role={isErrorAlert ? 'alert' : 'status'}
+					className={classNames(
+						'w-full max-w-md p-4 md:p-6 rounded-lg flex items-center text-sm md:text-base font-semibold pointer-events-auto',
+						isErrorAlert ? 'bg-red-600' : 'bg-green-600'
+					)}
+				>
+					<FontAwesomeIcon
+						icon={isErrorAlert ? faXmark : faCircleCheck}
+						className='text-2xl mr-4 flex-none'
+					/>
+					{modalText}
+				</div>
 			</div>
-		</div>
-	)
-}
+		)
+	}
+)
+
+Alert.displayName = 'Alert'
 
 export default Alert

@@ -1,11 +1,11 @@
 import { get, ref } from 'firebase/database'
-import { UserCollections } from '@/constants/enum'
+import { UserCollections, MediaCollectionType } from '@/constants/enum'
 import { database } from '@/firebase/config'
 import { IMark } from '../../../../interfaces'
 
 const getMarks = async (
 	userId: string,
-	markedItemType: UserCollections.movie | UserCollections.tv
+	markedItemType: MediaCollectionType
 ): Promise<IMark[]> => {
 	const snapshot = await get(
 		ref(database, `users/${userId}/collection/marks/${markedItemType}`)

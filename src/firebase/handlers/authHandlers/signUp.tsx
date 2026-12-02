@@ -2,7 +2,6 @@ import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth'
 import { auth } from '@/firebase/config'
 import { addUserToStorage } from '@/firebase/handlers/profileHandlers/addUserToStorage'
 
-// Creating the account also signs the new user in
 export const signUp = async (
 	email: string,
 	password: string,

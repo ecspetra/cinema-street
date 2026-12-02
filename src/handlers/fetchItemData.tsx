@@ -1,11 +1,8 @@
 import { URL_TO_FETCH_ITEM_DATA } from '@/constants/linksToFetch'
-import { UserCollections } from '@/constants/enum'
+import { ItemCollectionType } from '@/constants/enum'
 
 export const fetchItemData = async (
-	collectionType:
-		| UserCollections.movie
-		| UserCollections.tv
-		| UserCollections.person,
+	collectionType: ItemCollectionType,
 	itemId: number | string,
 	queryParam: string = ''
 ): Promise<any> => {

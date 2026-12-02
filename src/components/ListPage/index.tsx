@@ -4,17 +4,14 @@ import Search from '@/app/components/UI/Search'
 import ErrorScreen from '@/app/components/UI/Error/ErrorScreen'
 import PageHero from '@/components/PageHero'
 import ItemsListWrap from '@/components/List/ItemsListWrap'
-import { UserCollections } from '@/constants/enum'
-import { URL_TO_SEARCH } from '@/constants/linksToFetch'
+import { UserCollections, ItemCollectionType } from '@/constants/enum'
+import { getSearchUrl } from '@/constants/linksToFetch'
 import { FilterField } from '@/hooks/useFilterReducer'
 import { IFetchedResult, IItemCard } from '../../../interfaces'
 
 type PropsType = {
 	itemsList: IFetchedResult<IItemCard> | null
-	collectionType:
-		| UserCollections.movie
-		| UserCollections.tv
-		| UserCollections.person
+	collectionType: ItemCollectionType
 	defaultUrlToFetch: string
 	title: string
 	searchLabel: string
@@ -22,7 +19,6 @@ type PropsType = {
 	filterFields?: FilterField[]
 }
 
-// Movies, TV shows or persons with search, an optional filter and sorting
 const ListPage: FC<PropsType> = ({
 	itemsList,
 	collectionType,
@@ -44,7 +40,7 @@ const ListPage: FC<PropsType> = ({
 					collectionType={collectionType}
 					name={`${collectionType}Search`}
 					label={searchLabel}
-					urlToFetch={URL_TO_SEARCH.replace('{fieldName}', collectionType)}
+					urlToFetch={getSearchUrl(collectionType)}
 					defaultUrlToFetch={defaultUrlToFetch}
 					onSearch={setUrlToFetch}
 					isSearchApplied={!isDefaultList}
@@ -64,7 +60,6 @@ const ListPage: FC<PropsType> = ({
 				collectionType={collectionType}
 				isMoreDataAvailable={itemsList.isMoreDataAvailable}
 				urlToFetchItems={urlToFetch}
-				// TMDB search results cannot be sorted
 				isSortable={!!filterFields && !urlToFetch.includes('/search/')}
 			/>
 		</>

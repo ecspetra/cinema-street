@@ -12,7 +12,9 @@ const AuthForm = () => {
 	return (
 		<div className='h-full flex flex-1 flex-col justify-center items-center'>
 			<div className='flex justify-center items-center mb-8 md:mb-12 gap-4'>
-				<Title className='!mb-0'>{isShowSignUp ? 'Sign up' : 'Login'}</Title>
+				<Title className='!mb-0'>
+					{isShowSignUp ? 'Sign up' : 'Login'}
+				</Title>
 				<FontAwesomeIcon
 					className='text-2xl text-coral'
 					icon={isShowSignUp ? faUserPlus : faDoorOpen}

@@ -1,8 +1,6 @@
 import { IItemCard, ITag } from '../../interfaces'
 import { getAllGenres } from '@/handlers/getAllGenres'
 
-// Fields copied from TMDB results onto a card. Missing fields are left out
-// rather than set to undefined, which Next.js cannot serialise in page props.
 const CARD_FIELDS = [
 	'media_type',
 	'gender',
@@ -40,7 +38,8 @@ export const createItemCard = async (
 
 		CARD_FIELDS.forEach(field => {
 			if (item[field] !== undefined) {
-				;(card as unknown as Record<string, unknown>)[field] = item[field]
+				;(card as unknown as Record<string, unknown>)[field] =
+					item[field]
 			}
 		})
 

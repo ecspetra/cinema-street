@@ -22,8 +22,10 @@ const uploadImage = async (
 	const userId = auth.currentUser?.uid
 	if (!userId) throw new Error('Not signed in')
 
-	// Namespaced by user and time so uploads never overwrite each other
-	const storageRef = ref(getStorage(), `images/${userId}/${Date.now()}-${file.name}`)
+	const storageRef = ref(
+		getStorage(),
+		`images/${userId}/${Date.now()}-${file.name}`
+	)
 	const uploadTask = uploadBytesResumable(storageRef, file)
 
 	uploadTask.on('state_changed', snapshot => {
@@ -34,7 +36,6 @@ const uploadImage = async (
 	return getDownloadURL(storageRef)
 }
 
-// Uploads a new profile photo and saves it once the user confirms
 const useUploadProfileImage = (photoURL: string) => {
 	const [imageSrc, setImageSrc] = useState<string>(photoURL)
 	const [error, setError] = useState<string>('')
@@ -49,7 +50,6 @@ const useUploadProfileImage = (photoURL: string) => {
 
 	const changeProfileImage = async (event: ChangeEvent<HTMLInputElement>) => {
 		const file = event.target.files?.[0]
-		// Lets the same file be picked again after an error
 		event.target.value = ''
 
 		if (!file) return
@@ -77,7 +77,10 @@ const useUploadProfileImage = (photoURL: string) => {
 		try {
 			await updateUserProfileIcon(imageSrc)
 			setUploadProgress(0)
-			showSuccessNotification(showModal, 'Your profile was successfully updated')
+			showSuccessNotification(
+				showModal,
+				'Your profile was successfully updated'
+			)
 		} catch {
 			showErrorNotification(showModal)
 		} finally {

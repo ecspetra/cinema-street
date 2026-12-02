@@ -1,18 +1,13 @@
 import { FC } from 'react'
-import Button from '@/app/components/UI/Button'
-import Title from '@/app/components/UI/Title/Title'
-import Loader from '@/components/Loader'
+import Section from '@/components/Section'
 import EmptyList from '@/components/List/EmptyList'
-import ItemCard from '@/components/List/ItemCard'
+import ItemCardGrid from '@/components/List/ItemCardGrid'
 import useSpecificCollectionItemsList from '@/components/Collection/hooks/useSpecificCollectionItemsList'
-import { UserCollections } from '@/constants/enum'
+import { ItemCollectionType } from '@/constants/enum'
 import { IItemCard } from '../../../../interfaces'
 
 type PropsType = {
-	collectionType:
-		| UserCollections.movie
-		| UserCollections.tv
-		| UserCollections.person
+	collectionType: ItemCollectionType
 	items: IItemCard[]
 	isMoreDataAvailable: boolean
 	title: string
@@ -34,25 +29,16 @@ const SpecificCollectionItemsList: FC<PropsType> = ({
 	if (!items.length && !isLoading) return <EmptyList title={title} />
 
 	return (
-		<section className='section'>
-			<Title>{title}</Title>
-			<div className='card-grid'>
-				{items.map(item => (
-					<ItemCard
-						key={item.id}
-						item={item}
-						collectionType={collectionType}
-						isCollectionListItem
-					/>
-				))}
-			</div>
-			{isLoading && <Loader type='static' className='my-4' />}
-			{hasMore && !isLoading && (
-				<Button className='mx-auto' context='empty' onClick={showMore}>
-					Show more
-				</Button>
-			)}
-		</section>
+		<Section title={title}>
+			<ItemCardGrid
+				items={items}
+				collectionType={collectionType}
+				isLoading={isLoading}
+				hasMore={hasMore}
+				onShowMore={showMore}
+				cardOptions={{ isCollectionListItem: true }}
+			/>
+		</Section>
 	)
 }
 

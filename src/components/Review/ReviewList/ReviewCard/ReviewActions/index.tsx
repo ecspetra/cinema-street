@@ -16,7 +16,6 @@ type PropsType = IReactionTarget & {
 	onReply: () => void
 }
 
-// Likes, dislikes and the reply button of a review or reply
 const ReviewActions: FC<PropsType> = ({
 	reviewId,
 	reviewedItemId,
@@ -36,7 +35,12 @@ const ReviewActions: FC<PropsType> = ({
 	useEffect(
 		() =>
 			reviewOrReplyReactionsListener(
-				{ reviewId, reviewedItemId, collectionType, reviewedItemCollectionType },
+				{
+					reviewId,
+					reviewedItemId,
+					collectionType,
+					reviewedItemCollectionType,
+				},
 				setReactions
 			),
 		[reviewId, reviewedItemId, collectionType, reviewedItemCollectionType]
@@ -58,7 +62,6 @@ const ReviewActions: FC<PropsType> = ({
 		}
 
 		try {
-			// A second click on the same reaction takes it back
 			if (isActive) {
 				await removeReviewOrReplyReaction(userId, itemConfig)
 			} else {
@@ -85,7 +88,11 @@ const ReviewActions: FC<PropsType> = ({
 				counter={reactions.dislikes.length}
 				isCurrentUserReaction={isDisliked}
 			/>
-			<ReviewActionButton title='Reply' action='reply' onClick={onReply} />
+			<ReviewActionButton
+				title='Reply'
+				action='reply'
+				onClick={onReply}
+			/>
 		</span>
 	)
 }

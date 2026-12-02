@@ -4,16 +4,19 @@ import { faStar } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useAuth } from '@/context/AuthProvider'
 import { getMarkForMovieOrTVShow } from '@/firebase/handlers/markHandlers/getMarkForMovieOrTVShow'
-import { UserCollections } from '@/constants/enum'
+import { MediaCollectionType } from '@/constants/enum'
 
 type PropsType = {
 	markedItemId: number
-	collectionType: UserCollections.movie | UserCollections.tv
+	collectionType: MediaCollectionType
 	className?: string
 }
 
-// The signed-in user's mark, shown on a poster
-const MarkSmall: FC<PropsType> = ({ markedItemId, collectionType, className }) => {
+const MarkSmall: FC<PropsType> = ({
+	markedItemId,
+	collectionType,
+	className,
+}) => {
 	const [markValue, setMarkValue] = useState<number | null>(null)
 	const { userId } = useAuth()
 
@@ -24,7 +27,9 @@ const MarkSmall: FC<PropsType> = ({ markedItemId, collectionType, className }) =
 		let isCurrent = true
 
 		getMarkForMovieOrTVShow(userId, { markedItemId, collectionType })
-			.then(mark => isCurrent && setMarkValue(mark?.data.markValue ?? null))
+			.then(
+				mark => isCurrent && setMarkValue(mark?.data.markValue ?? null)
+			)
 			.catch(() => {})
 
 		return () => {

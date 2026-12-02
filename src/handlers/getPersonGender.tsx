@@ -1,4 +1,3 @@
-// TMDB gender codes
 const GENDERS: Record<number, string> = {
 	1: 'Female',
 	2: 'Male',

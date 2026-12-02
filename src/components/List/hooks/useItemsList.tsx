@@ -5,9 +5,6 @@ import { showErrorNotification } from '@/handlers/handleModals'
 import { mergeUniqueById } from '@/handlers/mergeUniqueById'
 import { IItemCard } from '../../../../interfaces'
 
-// A paginated TMDB list. It starts with the items rendered on the server,
-// loads page one again when the URL changes (search, filter or sort) and
-// appends further pages on request.
 const useItemsList = (
 	initialItems: IItemCard[],
 	initialHasMore: boolean,
@@ -18,8 +15,6 @@ const useItemsList = (
 	const [hasMore, setHasMore] = useState<boolean>(initialHasMore)
 	const [isLoading, setIsLoading] = useState<boolean>(false)
 	const pageRef = useRef<number>(1)
-	// Which data the list currently shows, and a counter that makes
-	// responses for an older list be ignored
 	const sourceRef = useRef({ items: initialItems, url: urlToFetch })
 	const requestIdRef = useRef<number>(0)
 
@@ -57,7 +52,6 @@ const useItemsList = (
 	useEffect(() => {
 		const source = sourceRef.current
 
-		// New data from the page, for example after moving to another movie
 		if (source.items !== initialItems) {
 			sourceRef.current = { items: initialItems, url: urlToFetch }
 			requestIdRef.current++

@@ -2,13 +2,13 @@ import { FC, useEffect, useState } from 'react'
 import Tag from '@/components/Tag'
 import Title from '@/app/components/UI/Title/Title'
 import { getAllGenres } from '@/handlers/getAllGenres'
-import { UserCollections } from '@/constants/enum'
+import { MediaCollectionType } from '@/constants/enum'
 import { ITag } from '../../../../interfaces'
 
 type PropsType = {
 	selectedTags: ITag[]
 	onToggle: (tag: ITag, isSelected: boolean) => void
-	type: UserCollections.movie | UserCollections.tv
+	type: MediaCollectionType
 }
 
 const FilterTagList: FC<PropsType> = ({ selectedTags, onToggle, type }) => {
@@ -33,7 +33,9 @@ const FilterTagList: FC<PropsType> = ({ selectedTags, onToggle, type }) => {
 			</legend>
 			<div className='flex flex-wrap'>
 				{genres.map(genre => {
-					const isSelected = selectedTags.some(tag => tag.id === genre.id)
+					const isSelected = selectedTags.some(
+						tag => tag.id === genre.id
+					)
 
 					return (
 						<Tag

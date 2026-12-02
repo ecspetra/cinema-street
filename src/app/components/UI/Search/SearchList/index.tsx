@@ -1,10 +1,15 @@
 import { FC, useRef } from 'react'
-import { useInfiniteScroll } from '@/hooks/useInfiniteScroll'
+import classNames from 'classnames'
 import Loader from '@/components/Loader'
 import SearchItemBasic from '@/app/components/UI/Search/SearchList/SearchItemBasic'
 import SearchItemLink from '@/app/components/UI/Search/SearchList/SearchItemLink'
+import {
+	POPUP_CLASS_NAME,
+	POPUP_MESSAGE_CLASS_NAME,
+} from '@/app/components/UI/Popup/popupClassNames'
+import { useInfiniteScroll } from '@/hooks/useInfiniteScroll'
+import { SearchCollectionType, UserCollections } from '@/constants/enum'
 import { IItemCard, ITag } from '../../../../../../interfaces'
-import { UserCollections } from '@/constants/enum'
 
 type PropsType = {
 	itemsList: IItemCard[]
@@ -13,11 +18,7 @@ type PropsType = {
 	urlToFetch: string
 	onSelectItem: (item: ITag) => void
 	onClose: () => void
-	collectionType:
-		| UserCollections.movie
-		| UserCollections.tv
-		| UserCollections.person
-		| UserCollections.basic
+	collectionType: SearchCollectionType
 }
 
 const SearchList: FC<PropsType> = ({
@@ -36,18 +37,24 @@ const SearchList: FC<PropsType> = ({
 		isMoreDataAvailable,
 		urlToFetch
 	)
+	const loader = <Loader type='static' className={POPUP_MESSAGE_CLASS_NAME} />
 
 	return (
 		<div
 			ref={containerRef}
-			className='popup top-full left-0 mt-1 w-full max-h-[min(20rem,60vh)]'
+			className={classNames(
+				POPUP_CLASS_NAME,
+				'top-full left-0 mt-1 w-full max-h-[min(20rem,60vh)]'
+			)}
 		>
 			{isSearching && !items.length ? (
-				<Loader type='static' className='popup__message' />
+				loader
 			) : (
 				<>
 					{!items.length && (
-						<span className='popup__message'>No results found</span>
+						<span className={POPUP_MESSAGE_CLASS_NAME}>
+							No results found
+						</span>
 					)}
 					{items.map(item =>
 						collectionType === UserCollections.basic ? (
@@ -65,7 +72,7 @@ const SearchList: FC<PropsType> = ({
 							/>
 						)
 					)}
-					{isLoading && <Loader type='static' className='popup__message' />}
+					{isLoading && loader}
 				</>
 			)}
 		</div>

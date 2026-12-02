@@ -1,18 +1,17 @@
 import { FC, FormEvent, useState } from 'react'
 import Textarea from '@/app/components/UI/Input/Textarea'
-import Button from '@/app/components/UI/Button'
-import Loader from '@/components/Loader'
+import FormActions from '@/app/components/UI/FormActions'
 import { useModal } from '@/context/ModalProvider'
 import { showErrorNotification } from '@/handlers/handleModals'
 import { updateReviewOrReply } from '@/firebase/handlers/reviewAndReplyHandlers/updateReviewOrReply'
 import { ERROR_MESSAGES } from '@/constants/errorMessages'
-import { UserCollections } from '@/constants/enum'
+import { UserCollections, MediaCollectionType } from '@/constants/enum'
 import { IReviewItemCard } from '../../../../../interfaces'
 
 type PropsType = {
 	editedItem: IReviewItemCard
 	reviewedItemId: number
-	reviewedItemCollectionType: UserCollections.movie | UserCollections.tv
+	reviewedItemCollectionType: MediaCollectionType
 	onFormClose: () => void
 	isReplyItem?: boolean
 }
@@ -69,14 +68,11 @@ const EditReviewForm: FC<PropsType> = ({
 				value={content}
 				error={error}
 			/>
-			<div className='mt-6 flex flex-col sm:flex-row gap-2'>
-				<Button type='submit' disabled={isLoading}>
-					{isLoading ? <Loader type='static' /> : 'Update'}
-				</Button>
-				<Button context='filledDark' onClick={onFormClose}>
-					Cancel
-				</Button>
-			</div>
+			<FormActions
+				submitLabel='Update'
+				isLoading={isLoading}
+				onCancel={onFormClose}
+			/>
 		</form>
 	)
 }

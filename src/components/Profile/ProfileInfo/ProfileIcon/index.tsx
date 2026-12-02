@@ -3,8 +3,7 @@ import Image from '@/components/Images/Image'
 import defaultUserImage from '@/app/assets/images/default-user-image.svg'
 import FileInputField from '@/app/components/UI/Input/InputField/FileInputField'
 import ProgressBar from '@/app/components/UI/ProgressBar'
-import Button from '@/app/components/UI/Button'
-import Loader from '@/components/Loader'
+import FormActions from '@/app/components/UI/FormActions'
 import useUploadProfileImage from '@/hooks/useUploadProfileImage'
 
 type PropsType = {
@@ -13,7 +12,11 @@ type PropsType = {
 	alt?: string
 }
 
-const ProfileIcon: FC<PropsType> = ({ photoURL, isCurrentUserProfile, alt }) => {
+const ProfileIcon: FC<PropsType> = ({
+	photoURL,
+	isCurrentUserProfile,
+	alt,
+}) => {
 	const {
 		imageSrc,
 		error,
@@ -36,22 +39,13 @@ const ProfileIcon: FC<PropsType> = ({ photoURL, isCurrentUserProfile, alt }) => 
 			/>
 			{isCurrentUserProfile &&
 				(isShowSaveButton ? (
-					<div className='flex flex-col gap-2'>
-						<Button
-							className='!w-full'
-							onClick={saveProfileImage}
-							disabled={isSaving}
-						>
-							{isSaving ? <Loader type='static' /> : 'Save changes'}
-						</Button>
-						<Button
-							context='filledDark'
-							className='!w-full'
-							onClick={cancelChanges}
-						>
-							Cancel
-						</Button>
-					</div>
+					<FormActions
+						className='!mt-0 !flex-col [&>*]:!w-full'
+						submitLabel='Save changes'
+						isLoading={isSaving}
+						onSubmit={saveProfileImage}
+						onCancel={cancelChanges}
+					/>
 				) : (
 					<FileInputField
 						id='profileImage'

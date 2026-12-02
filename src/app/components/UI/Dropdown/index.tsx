@@ -1,11 +1,13 @@
 import { FC, ReactNode, useRef } from 'react'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faEllipsisVertical, faGear } from '@fortawesome/free-solid-svg-icons'
-import { CSSTransition } from 'react-transition-group'
 import classNames from 'classnames'
+import { CSSTransition } from 'react-transition-group'
+import { faEllipsisVertical, faGear } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import Button from '@/app/components/UI/Button'
-import { useClickOutsideContainer } from '@/hooks/useClickOutsideContainer'
 import { DropdownContext } from '@/app/components/UI/Dropdown/DropdownContext'
+import { POPUP_CLASS_NAME } from '@/app/components/UI/Popup/popupClassNames'
+import { useClickOutsideContainer } from '@/hooks/useClickOutsideContainer'
+import { DROPDOWN_TRANSITION, POPUP_MS } from '@/constants/transitions'
 
 type PropsType = {
 	children: ReactNode
@@ -46,15 +48,18 @@ const Dropdown: FC<PropsType> = ({
 			</Button>
 			<CSSTransition
 				in={isOpen}
-				timeout={300}
-				classNames='dropdown'
+				timeout={POPUP_MS}
+				classNames={DROPDOWN_TRANSITION}
 				nodeRef={menuRef}
 				unmountOnExit
 			>
 				<span
 					ref={menuRef}
 					role='menu'
-					className='popup right-0 top-full mt-2 w-56'
+					className={classNames(
+						POPUP_CLASS_NAME,
+						'right-0 top-full mt-2 w-56'
+					)}
 				>
 					<DropdownContext.Provider value={onCloseContainer}>
 						{children}

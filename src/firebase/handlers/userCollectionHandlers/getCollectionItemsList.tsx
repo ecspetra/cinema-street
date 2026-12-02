@@ -1,4 +1,4 @@
-import { UserCollections } from '@/constants/enum'
+import { UserCollections, ItemCollectionType } from '@/constants/enum'
 import { IFetchedResult, IItemCard, IMark } from '../../../../interfaces'
 import {
 	get,
@@ -13,14 +13,9 @@ import { database } from '@/firebase/config'
 import { getCollectionItemsInfo } from '@/firebase/handlers/userCollectionHandlers/getCollectionItemsInfo'
 import { getCollectionMarksList } from '@/firebase/handlers/userCollectionHandlers/getCollectionMarksList'
 
-// A page of a user's collection. Pass itemsPerPage = null for everything.
 export const getCollectionItemsList = async (
 	collectionOwnerId: string,
-	collectionType:
-		| UserCollections.movie
-		| UserCollections.person
-		| UserCollections.tv
-		| UserCollections.marks,
+	collectionType: ItemCollectionType | UserCollections.marks,
 	itemsPerPage: number | null,
 	lastItemId?: string
 ): Promise<IFetchedResult<IItemCard | IMark>> => {
@@ -33,12 +28,14 @@ export const getCollectionItemsList = async (
 
 	const constraints: QueryConstraint[] = [orderByKey()]
 	if (lastItemId) constraints.push(startAfter(lastItemId))
-	// One extra item tells whether there is another page
 	if (itemsPerPage !== null) constraints.push(limitToFirst(itemsPerPage + 1))
 
 	const snapshot = await get(
 		query(
-			ref(database, `users/${collectionOwnerId}/collection/${collectionType}`),
+			ref(
+				database,
+				`users/${collectionOwnerId}/collection/${collectionType}`
+			),
 			...constraints
 		)
 	)

@@ -1,5 +1,5 @@
 import { ReactNode } from 'react'
-import { UserCollections } from '@/constants/enum'
+import { MediaCollectionType } from '@/constants/enum'
 import { FilterField } from '@/hooks/useFilterReducer'
 
 export interface IFetchedResult<T> {
@@ -35,7 +35,7 @@ export interface IMarkFromDB {
 export interface IMark {
 	markedItemId: number
 	markValue: number
-	collectionType: UserCollections.movie | UserCollections.tv
+	collectionType: MediaCollectionType
 }
 
 export interface IReviewItemCard {
@@ -49,7 +49,7 @@ export interface IReviewItemCard {
 	replyToUser?: string
 	reviewId?: string
 	reviewAuthorId?: string
-	reviewedItemCollectionType?: UserCollections.movie | UserCollections.tv
+	reviewedItemCollectionType?: MediaCollectionType
 }
 
 export interface IItemCard {
@@ -153,7 +153,6 @@ export interface IUser {
 	favoriteGenres?: ITag[]
 }
 
-// A user as stored in the database: friends are kept as { [friendId]: friendId }
 export interface IUserRecord {
 	info: IUser
 	friends?: Record<string, string>

@@ -7,26 +7,18 @@ import {
 	showErrorNotification,
 	showSuccessNotification,
 } from '@/handlers/handleModals'
-import { UserCollections } from '@/constants/enum'
+import { ItemCollectionType } from '@/constants/enum'
+import { FADE_MS } from '@/constants/transitions'
 import { removeCollectionItem } from '@/firebase/handlers/userCollectionHandlers/removeCollectionItem'
 import { checkIfItemExistsInCollection } from '@/firebase/handlers/userCollectionHandlers/checkIfItemExistsInCollection'
 import { createNewCollectionItem } from '@/firebase/handlers/userCollectionHandlers/createNewCollectionItem'
 
-// Matches the collection-card exit transition in globals.css
-const CARD_EXIT_MS = 500
+export type CollectionItem = { id: number; title?: string; name?: string }
 
-type CollectionItem = { id: number; title?: string; name?: string }
-
-// Adds a movie, TV show or person to the signed-in user's collection and
-// removes it again after confirmation
 export const useCollectionButton = (
 	itemInfo: CollectionItem,
-	collectionType:
-		| UserCollections.movie
-		| UserCollections.tv
-		| UserCollections.person
+	collectionType: ItemCollectionType
 ) => {
-	// False while a removed card plays its exit transition
 	const [isMounted, setIsMounted] = useState<boolean>(false)
 	const [isCollectionItem, setIsCollectionItem] = useState<boolean>(false)
 	const [isLoadingCollection, setIsLoadingCollection] =
@@ -61,7 +53,7 @@ export const useCollectionButton = (
 		}
 	}, [isLoggedIn, itemId, collectionType])
 
-	const handleSetCollectionItem = useCallback(() => {
+	const addItem = useCallback(() => {
 		if (!isLoggedIn) {
 			openLoginModal(showModal)
 			return
@@ -72,7 +64,10 @@ export const useCollectionButton = (
 		createNewCollectionItem(itemId, collectionType)
 			.then(() => {
 				setIsCollectionItem(true)
-				showSuccessNotification(showModal, 'The item was successfully added')
+				showSuccessNotification(
+					showModal,
+					'The item was successfully added'
+				)
 			})
 			.catch(() => showErrorNotification(showModal))
 			.finally(() => setIsLoadingCollection(false))
@@ -84,7 +79,6 @@ export const useCollectionButton = (
 			setIsLoadingCollection(true)
 			setIsMounted(false)
 
-			// Let the card leave before the collection list drops it
 			setTimeout(() => {
 				removeCollectionItem(itemId, collectionType)
 					.then(() => {
@@ -99,12 +93,12 @@ export const useCollectionButton = (
 						showErrorNotification(showModal)
 					})
 					.finally(() => setIsLoadingCollection(false))
-			}, CARD_EXIT_MS)
+			}, FADE_MS)
 		},
 		[itemId, collectionType, hideModal, showModal]
 	)
 
-	const openConfirmationPopup = useCallback(() => {
+	const confirmRemoval = useCallback(() => {
 		openConfirmationModal(
 			showModal,
 			hideModal,
@@ -117,6 +111,6 @@ export const useCollectionButton = (
 		isMounted,
 		isLoadingCollection,
 		isCollectionItem,
-		onToggle: isCollectionItem ? openConfirmationPopup : handleSetCollectionItem,
+		onToggle: isCollectionItem ? confirmRemoval : addItem,
 	}
 }

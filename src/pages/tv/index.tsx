@@ -1,10 +1,10 @@
 import ListPage from '@/components/ListPage'
 import { UserCollections } from '@/constants/enum'
 import { TV_LIST_TOP_BANNER_IMAGE } from '@/constants/images'
-import { URL_TO_SEARCH_LIST_ITEMS } from '@/constants/linksToFetch'
+import { getDiscoverUrl } from '@/constants/linksToFetch'
 import { getListPageProps, ListPageProps } from '@/handlers/getListPageProps'
 
-const DEFAULT_URL = URL_TO_SEARCH_LIST_ITEMS.replace('{type}', UserCollections.tv)
+const DEFAULT_URL = getDiscoverUrl(UserCollections.tv)
 
 const TVShowListPage = ({ itemsList }: ListPageProps) => (
 	<ListPage

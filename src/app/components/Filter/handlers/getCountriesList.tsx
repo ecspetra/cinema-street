@@ -3,7 +3,6 @@ import { IItemCountry } from '../../../../../interfaces'
 
 let countriesRequest: Promise<IItemCountry[]> | null = null
 
-// The country list never changes during a visit, so it is requested once
 export const getCountriesList = (): Promise<IItemCountry[]> => {
 	if (!countriesRequest) {
 		countriesRequest = fetch(URL_TO_FETCH_COUNTRIES)
@@ -17,7 +16,6 @@ export const getCountriesList = (): Promise<IItemCountry[]> => {
 				)
 			)
 			.catch(error => {
-				// Allow a retry on the next call
 				countriesRequest = null
 				throw error
 			})

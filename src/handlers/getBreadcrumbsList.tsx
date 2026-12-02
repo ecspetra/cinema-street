@@ -1,5 +1,5 @@
 import { fetchItemData } from '@/handlers/fetchItemData'
-import { UserCollections } from '@/constants/enum'
+import { UserCollections, ItemCollectionType } from '@/constants/enum'
 import { getUserProfileInfo } from '@/firebase/handlers/profileHandlers/getUserProfileInfo'
 
 export interface IBreadcrumb {
@@ -14,13 +14,9 @@ const getSegmentLabel = async (
 	segment: string,
 	previousSegment: string | undefined
 ): Promise<string | null> => {
-	// Movie, TV show and person pages: the segment is a TMDB id
 	if (/^\d+$/.test(segment)) {
 		const item = await fetchItemData(
-			previousSegment as
-				| UserCollections.movie
-				| UserCollections.tv
-				| UserCollections.person,
+			previousSegment as ItemCollectionType,
 			segment
 		)
 		const name = item.title ?? item.name
@@ -33,7 +29,6 @@ const getSegmentLabel = async (
 		return user?.info?.displayName ?? null
 	}
 
-	// There is no page listing all profiles
 	if (segment === 'profile') return null
 
 	if (segment === UserCollections.tv) return 'TV shows'
@@ -41,21 +36,20 @@ const getSegmentLabel = async (
 	return capitalizeFirstLetter(segment)
 }
 
-// Builds breadcrumbs from a path such as /movie/123?uid=abc
 export const getBreadcrumbsList = async (
 	asPath: string
 ): Promise<IBreadcrumb[]> => {
 	const [path, query = ''] = asPath.split('#')[0].split('?')
 	const segments = path.split('/').filter(Boolean)
-	// Collection pages belong to a user, so their links keep the user id
 	const uid = new URLSearchParams(query).get('uid')
 	const search = uid ? `?uid=${encodeURIComponent(uid)}` : ''
 
 	const labels = await Promise.all(
 		segments.map((segment, idx) =>
-			getSegmentLabel(decodeURIComponent(segment), segments[idx - 1]).catch(
-				() => null
-			)
+			getSegmentLabel(
+				decodeURIComponent(segment),
+				segments[idx - 1]
+			).catch(() => null)
 		)
 	)
 

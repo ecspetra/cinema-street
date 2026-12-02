@@ -2,7 +2,6 @@ import { faAt, faKey } from '@fortawesome/free-solid-svg-icons'
 import InputField from '@/app/components/UI/Input/InputField'
 import Button from '@/app/components/UI/Button'
 import Error from '@/app/components/UI/Error'
-import Loader from '@/components/Loader'
 import useLoginForm from '@/hooks/useLoginForm'
 
 const LoginForm = () => {
@@ -31,21 +30,22 @@ const LoginForm = () => {
 				label='Password'
 				value={form.values.password}
 				error={form.errors.password}
-				onChange={event => form.setValue('password', event.target.value)}
+				onChange={event =>
+					form.setValue('password', event.target.value)
+				}
 				icon={faKey}
 				required
 				type='password'
 				placeholder='Password'
 				autoComplete='current-password'
 			/>
-			{form.formError && (
-				<Error
-					className='px-4 py-2 bg-rose-600/20 rounded-md'
-					error={form.formError}
-				/>
-			)}
-			<Button className='mt-6 !w-full' type='submit' disabled={form.isLoading}>
-				{form.isLoading ? <Loader isShowText type='static' /> : 'Login'}
+			{form.formError && <Error variant='form' error={form.formError} />}
+			<Button
+				className='mt-6 !w-full'
+				type='submit'
+				isLoading={form.isLoading}
+			>
+				Login
 			</Button>
 		</form>
 	)

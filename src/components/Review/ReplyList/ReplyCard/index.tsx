@@ -6,18 +6,17 @@ import ReviewText from '@/components/Review/ReviewText'
 import ReviewActions from '@/components/Review/ReviewList/ReviewCard/ReviewActions'
 import EditReviewForm from '@/components/Review/Form/EditReviewForm'
 import useAuthorInfo from '@/components/Review/hooks/useAuthorInfo'
-import useRemovableCard, {
-	CARD_FADE_MS,
-} from '@/components/Review/hooks/useRemovableCard'
+import useRemovableCard from '@/components/Review/hooks/useRemovableCard'
+import { FADE_MS, FADE_TRANSITION } from '@/constants/transitions'
 import { useAuth } from '@/context/AuthProvider'
 import { removeReviewOrReply } from '@/firebase/handlers/reviewAndReplyHandlers/removeReviewOrReply'
-import { UserCollections } from '@/constants/enum'
+import { UserCollections, MediaCollectionType } from '@/constants/enum'
 import { IReviewItemCard } from '../../../../../interfaces'
 
 type PropsType = {
 	reply: IReviewItemCard
 	reviewedItemId: number
-	collectionType: UserCollections.movie | UserCollections.tv
+	collectionType: MediaCollectionType
 	onReply: (userName: string) => void
 }
 
@@ -47,8 +46,8 @@ const ReplyCard: FC<PropsType> = ({
 	return (
 		<CSSTransition
 			in={isVisible}
-			timeout={CARD_FADE_MS}
-			classNames='fade'
+			timeout={FADE_MS}
+			classNames={FADE_TRANSITION}
 			nodeRef={cardRef}
 			unmountOnExit
 		>
@@ -57,7 +56,10 @@ const ReplyCard: FC<PropsType> = ({
 				className='relative p-3 md:p-4 bg-gray-800 rounded-lg flex flex-col gap-3'
 			>
 				{isCurrentUserItem && !isEditing && (
-					<CardMenu onEdit={() => setIsEditing(true)} onDelete={removeCard} />
+					<CardMenu
+						onEdit={() => setIsEditing(true)}
+						onDelete={removeCard}
+					/>
 				)}
 				<div className='pr-12'>
 					<CardAuthor

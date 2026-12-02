@@ -1,13 +1,11 @@
-import { UserCollections } from '@/constants/enum'
+import { UserCollections, MediaCollectionType } from '@/constants/enum'
 
 export interface IReviewLocation {
 	reviewedItemId: number | string
 	collectionType: UserCollections.reviews | UserCollections.replies
-	reviewedItemCollectionType: UserCollections.movie | UserCollections.tv
+	reviewedItemCollectionType: MediaCollectionType
 }
 
-// Reviews and replies are stored twice: under the movie or TV show, and in
-// the author's collection
 export const getItemReviewsPath = ({
 	reviewedItemId,
 	collectionType,
@@ -18,4 +16,5 @@ export const getItemReviewsPath = ({
 export const getUserReviewsPath = (
 	userId: string,
 	{ collectionType, reviewedItemCollectionType }: IReviewLocation
-) => `users/${userId}/collection/${collectionType}/${reviewedItemCollectionType}`
+) =>
+	`users/${userId}/collection/${collectionType}/${reviewedItemCollectionType}`

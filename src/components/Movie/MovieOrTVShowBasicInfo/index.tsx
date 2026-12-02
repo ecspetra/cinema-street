@@ -1,11 +1,10 @@
 import { FC } from 'react'
-import moment from 'moment'
 import {
 	faBolt,
 	faCalendarCheck,
 	faFlag,
 } from '@fortawesome/free-solid-svg-icons'
-import CollectionButton from '@/app/components/UI/Button/CollectionButton'
+import ItemCollectionButton from '@/app/components/UI/Button/ItemCollectionButton'
 import defaultMovieImage from '@/app/assets/images/default-movie-image.svg'
 import ImagesList from '@/components/Images/ImagesList'
 import Mark from '@/components/Mark'
@@ -13,17 +12,13 @@ import ReviewList from '@/components/Review/ReviewList'
 import NewReviewForm from '@/components/Review/Form/NewReviewForm'
 import TVSeasonsList from '@/components/Movie/MovieOrTVShowBasicInfo/TVSeasonList'
 import TagList from '@/components/Tag/TagList'
-import DetailsList, {
-	formatDetailsDate,
-	formatDetailsNames,
-	IDetailsItem,
-} from '@/components/Details/DetailsList'
+import DetailsList, { IDetailsItem } from '@/components/Details/DetailsList'
 import Screen from '@/components/Screen'
 import ScreenFacts from '@/components/Screen/ScreenFacts'
 import TrailerButton from '@/components/TrailerButton'
-import { useCollectionButton } from '@/hooks/useCollectionButton'
-import { UserCollections } from '@/constants/enum'
-import { CARD_IMAGE_SRC, ORIGINAL_IMAGE_SRC } from '@/constants/images'
+import { formatDate, formatGenres, joinNames } from '@/handlers/formatters'
+import { MediaCollectionType, UserCollections } from '@/constants/enum'
+import { getTmdbImageUrl } from '@/constants/images'
 import {
 	IBackdrop,
 	IMovieOrTVShowBasicInfo,
@@ -35,7 +30,7 @@ type PropsType = {
 	images: IBackdrop[]
 	reviews: IReviewItemCard[]
 	videoKey: string
-	collectionType: UserCollections.movie | UserCollections.tv
+	collectionType: MediaCollectionType
 }
 
 const MovieOrTVShowBasicInfo: FC<PropsType> = ({
@@ -62,28 +57,25 @@ const MovieOrTVShowBasicInfo: FC<PropsType> = ({
 		vote_average,
 		seasons,
 	} = basicInfo
-	const { isLoadingCollection, isCollectionItem, onToggle } =
-		useCollectionButton(basicInfo, collectionType)
 	const isTVShowItem = collectionType === UserCollections.tv
 	const itemTitle = title ?? name
 	const releaseDate = isTVShowItem ? first_air_date : release_date
-	const backdropPath = backdrop_path || images[0]?.file_path
 
 	const details: IDetailsItem[] = [
 		{
 			icon: faCalendarCheck,
 			title: isTVShowItem ? 'First air date:' : 'Release date:',
-			text: formatDetailsDate(releaseDate),
+			text: formatDate(releaseDate, 'Do MMM YYYY'),
 		},
 		{
 			icon: faFlag,
 			title: 'Production countries:',
-			text: formatDetailsNames(production_countries),
+			text: joinNames(production_countries),
 		},
 		{
 			icon: faBolt,
 			title: 'Production companies:',
-			text: formatDetailsNames(production_companies),
+			text: joinNames(production_companies),
 		},
 	]
 
@@ -93,7 +85,9 @@ const MovieOrTVShowBasicInfo: FC<PropsType> = ({
 			label: 'Storyline',
 			content: (
 				<>
-					{tagline && <p className='text-xl font-light mb-2'>{tagline}</p>}
+					{tagline && (
+						<p className='text-xl font-light mb-2'>{tagline}</p>
+					)}
 					<p className='max-w-[75ch] mb-5 text-white/90'>
 						{overview || 'No synopsis yet.'}
 					</p>
@@ -116,16 +110,14 @@ const MovieOrTVShowBasicInfo: FC<PropsType> = ({
 	return (
 		<>
 			<Screen
-				backdropSrc={
-					backdropPath
-						? ORIGINAL_IMAGE_SRC.replace('{imageSrc}', backdropPath)
-						: ''
-				}
+				backdropSrc={getTmdbImageUrl(
+					backdrop_path || images[0]?.file_path,
+					'original'
+				)}
 				title={itemTitle}
 				posterSrc={
-					poster_path
-						? CARD_IMAGE_SRC.replace('{imageSrc}', poster_path)
-						: defaultMovieImage.src
+					getTmdbImageUrl(poster_path, 'card') ||
+					defaultMovieImage.src
 				}
 				posterAlt={`Poster of ${itemTitle}`}
 				facts={
@@ -133,22 +125,17 @@ const MovieOrTVShowBasicInfo: FC<PropsType> = ({
 						rating={vote_average}
 						voteCount={vote_count}
 						items={[
-							genres
-								?.slice(0, 3)
-								.map(genre => genre.name)
-								.join(' / '),
-							releaseDate && moment(releaseDate).format('D MMM YYYY'),
+							formatGenres(genres, 3),
+							formatDate(releaseDate),
 						]}
 					/>
 				}
 				actions={
 					<>
 						{videoKey && <TrailerButton videoKey={videoKey} />}
-						<CollectionButton
-							className='!w-auto'
-							isLoadingCollection={isLoadingCollection}
-							isCollectionItem={isCollectionItem}
-							onClick={onToggle}
+						<ItemCollectionButton
+							item={basicInfo}
+							collectionType={collectionType}
 						/>
 					</>
 				}

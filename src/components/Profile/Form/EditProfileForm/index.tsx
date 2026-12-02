@@ -1,11 +1,10 @@
 import { FC } from 'react'
 import { faFlag, faUser } from '@fortawesome/free-solid-svg-icons'
 import Textarea from '@/app/components/UI/Input/Textarea'
-import Button from '@/app/components/UI/Button'
+import FormActions from '@/app/components/UI/FormActions'
 import InputField from '@/app/components/UI/Input/InputField'
 import Error from '@/app/components/UI/Error'
 import CustomDatepicker from '@/app/components/UI/Datepicker'
-import Loader from '@/components/Loader'
 import useProfileEditForm from '@/components/Profile/hooks/useProfileEditForm'
 import { IUser } from '../../../../../interfaces'
 
@@ -55,20 +54,12 @@ const EditProfileForm: FC<PropsType> = ({ profileInfo, onFormClose }) => {
 				onChange={value => form.setValue('about', value)}
 				value={form.values.about}
 			/>
-			{form.formError && (
-				<Error
-					className='px-4 py-2 bg-rose-600/20 rounded-md'
-					error={form.formError}
-				/>
-			)}
-			<div className='mt-6 flex flex-col sm:flex-row gap-2'>
-				<Button type='submit' disabled={form.isLoading}>
-					{form.isLoading ? <Loader isShowText type='static' /> : 'Update'}
-				</Button>
-				<Button context='filledDark' onClick={onFormClose}>
-					Cancel
-				</Button>
-			</div>
+			{form.formError && <Error variant='form' error={form.formError} />}
+			<FormActions
+				submitLabel='Update'
+				isLoading={form.isLoading}
+				onCancel={onFormClose}
+			/>
 		</form>
 	)
 }
