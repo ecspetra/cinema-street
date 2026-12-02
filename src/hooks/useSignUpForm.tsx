@@ -1,128 +1,51 @@
-import { ChangeEvent, FormEvent, useMemo } from 'react'
-import useSignUpFormReducer, {
-	ISignUpFormData,
-} from '@/hooks/useSignUpFormReducer'
+import { FormEvent } from 'react'
 import { useRouter } from 'next/router'
-import { ERROR_MESSAGES } from '@/constants/errorMessages'
 import { useModal } from '@/context/ModalProvider'
-import { usePathname } from 'next/navigation'
 import { signUp } from '@/firebase/handlers/authHandlers/signUp'
+import useFormState from '@/hooks/useFormState'
+import { getErrorMessage } from '@/handlers/getErrorMessage'
+import {
+	ERROR_MESSAGES,
+	isValidEmail,
+	MIN_PASSWORD_LENGTH,
+} from '@/constants/errorMessages'
+import { AUTH_PAGE } from '@/constants/paths'
 
-export const useSignUpForm = () => {
-	const [state, dispatch] = useSignUpFormReducer()
-	const router = useRouter()
+const useSignUpForm = () => {
+	const form = useFormState({ name: '', email: '', password: '' })
 	const { hideModal, currentModal } = useModal()
-	const { id } = currentModal || {}
-	const pathname = usePathname()
-	const isAuthPage = useMemo(() => pathname === '/auth', [pathname])
-	const isNameValid = state.formData.name.value.trim() !== ''
-	const isEmailValid = /\S+@\S+\.\S+/.test(state.formData.email.value)
-	const isPasswordValid = state.formData.password.value.length >= 6
-
-	const handleNameChange = (event: ChangeEvent<HTMLInputElement>) => {
-		const error =
-			event.target.value === '' ? ERROR_MESSAGES.REQUIRED_FIELD : ''
-		updateField('name', event.target.value, error)
-	}
-
-	const handleEmailChange = (event: ChangeEvent<HTMLInputElement>) => {
-		const error =
-			event.target.value === '' ? ERROR_MESSAGES.INVALID_EMAIL : ''
-		updateField('email', event.target.value, error)
-	}
-
-	const handlePasswordChange = (event: ChangeEvent<HTMLInputElement>) => {
-		const error =
-			event.target.value === '' ? ERROR_MESSAGES.INVALID_PASSWORD : ''
-		updateField('password', event.target.value, error)
-	}
-
-	const updateField = (
-		fieldName: keyof ISignUpFormData,
-		value: string,
-		error: string = ''
-	) => {
-		dispatch({
-			type: 'SET_FORM_DATA',
-			payload: {
-				...state.formData,
-				[fieldName]: { ...state.formData[fieldName], value, error },
-			},
-		})
-
-		if (!state.isTouched) {
-			dispatch({ type: 'SET_TOUCHED', payload: true })
-		}
-	}
-
-	const updateFormError = (error: string) => {
-		dispatch({
-			type: 'SET_FORM_DATA',
-			payload: {
-				...state.formData,
-				formError: { error },
-			},
-		})
-	}
-
-	const clearForm = () => {
-		dispatch({ type: 'CLEAR_FORM' })
-	}
+	const router = useRouter()
 
 	const handleSignUp = async (event: FormEvent) => {
 		event.preventDefault()
-		dispatch({ type: 'SET_LOADING', payload: true })
 
-		const isFormValid = isNameValid && isEmailValid && isPasswordValid
+		const { name, email, password } = form.values
+		const isValid = form.validate({
+			name: name.trim() ? '' : ERROR_MESSAGES.REQUIRED_FIELD,
+			email: isValidEmail(email) ? '' : ERROR_MESSAGES.INVALID_EMAIL,
+			password:
+				password.length >= MIN_PASSWORD_LENGTH
+					? ''
+					: ERROR_MESSAGES.INVALID_PASSWORD,
+		})
 
-		if (isFormValid && state.isTouched) {
-			try {
-				await signUp(
-					state.formData.email.value,
-					state.formData.password.value,
-					state.formData.name.value
-				)
-				updateFormError('')
-				clearForm()
-				hideModal(id!)
-				if (isAuthPage) await router.push('/')
-			} catch (error: any) {
-				updateFormError(error.toString())
-			} finally {
-				dispatch({ type: 'SET_LOADING', payload: false })
-			}
-		} else {
-			dispatch({
-				type: 'SET_FORM_DATA',
-				payload: {
-					...state.formData,
-					name: {
-						...state.formData.name,
-						error: isNameValid ? '' : ERROR_MESSAGES.REQUIRED_FIELD,
-					},
-					email: {
-						...state.formData.email,
-						error: isEmailValid ? '' : ERROR_MESSAGES.INVALID_EMAIL,
-					},
-					password: {
-						...state.formData.password,
-						error: isPasswordValid
-							? ''
-							: ERROR_MESSAGES.INVALID_PASSWORD,
-					},
-				},
-			})
-			dispatch({ type: 'SET_LOADING', payload: false })
+		if (!isValid) return
+
+		form.setIsLoading(true)
+
+		try {
+			await signUp(email.trim(), password, name.trim())
+			form.reset()
+			if (currentModal) hideModal(currentModal.id)
+			if (router.pathname === AUTH_PAGE) await router.push('/')
+		} catch (error) {
+			form.setFormError(getErrorMessage(error))
+		} finally {
+			form.setIsLoading(false)
 		}
 	}
 
-	return {
-		state,
-		handleNameChange,
-		handleEmailChange,
-		handlePasswordChange,
-		handleSignUp,
-	}
+	return { form, handleSignUp }
 }
 
 export default useSignUpForm

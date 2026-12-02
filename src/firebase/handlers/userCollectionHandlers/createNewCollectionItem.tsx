@@ -9,14 +9,14 @@ export const createNewCollectionItem = async (
 		| UserCollections.tv
 		| UserCollections.person
 ) => {
-	const currentUser = auth.currentUser
-	const currentUserId = currentUser?.uid
-	const newCollectionItemPath = `users/${currentUserId}/collection/${collectionType}/${itemId}`
-	const newCollectionItemRef = ref(database, newCollectionItemPath)
+	const currentUserId = auth.currentUser?.uid
+	if (!currentUserId) throw new Error('Not signed in')
 
-	const newItem = {
-		id: itemId,
-	}
-
-	await set(newCollectionItemRef, newItem)
+	await set(
+		ref(
+			database,
+			`users/${currentUserId}/collection/${collectionType}/${itemId}`
+		),
+		{ id: itemId }
+	)
 }

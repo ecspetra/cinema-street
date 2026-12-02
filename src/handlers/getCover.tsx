@@ -7,10 +7,7 @@ export const getCover = async (
 		| UserCollections.movie
 		| UserCollections.tv
 		| UserCollections.person
-		| UserCollections.reviews
-		| UserCollections.replies
-		| UserCollections.marks
-) => {
-	const result = await fetchItemData(collectionType, itemId, '')
-	return result.poster_path || result.profile_path
+): Promise<string> => {
+	const result = await fetchItemData(collectionType, itemId)
+	return result.poster_path ?? result.profile_path ?? ''
 }

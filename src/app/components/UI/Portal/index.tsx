@@ -1,59 +1,26 @@
-import { FC, JSX, useEffect, useLayoutEffect, useState } from 'react'
+import { FC, ReactNode, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-type ReactPortalPropTypes = {
-	children: JSX.Element | JSX.Element[]
-	wrapperId: string
-	isAlert: boolean
+type PropsType = {
+	children: ReactNode
+	// Locks page scrolling while the portal is open
+	isScrollLocked?: boolean
 }
 
-const Portal: FC<ReactPortalPropTypes> = ({ children, wrapperId, isAlert }) => {
-	const [isDOMReady, setIsDOMReady] = useState<boolean>(false)
-	const [wrapperElement, setWrapperElement] = useState<Element | null>(null)
+const Portal: FC<PropsType> = ({ children, isScrollLocked = false }) => {
+	const [isMounted, setIsMounted] = useState<boolean>(false)
 
-	const createWrapperAndAppendToBody = (wrapperId: string) => {
-		const wrapperElement = document.createElement('div')
-		wrapperElement.setAttribute('id', wrapperId)
-		document.body.appendChild(wrapperElement)
-		return wrapperElement
-	}
+	useEffect(() => setIsMounted(true), [])
 
 	useEffect(() => {
-		setIsDOMReady(true)
+		if (!isScrollLocked) return
 
-		if (!isAlert) {
-			document.body.classList.add('modal-open')
+		document.body.classList.add('modal-open')
+		return () => document.body.classList.remove('modal-open')
+	}, [isScrollLocked])
 
-			return () => {
-				document.body.classList.remove('modal-open')
-			}
-		}
-	}, [isAlert])
-
-	useLayoutEffect(() => {
-		let element = document.getElementById(wrapperId)
-		let isAppendToBody = false
-
-		if (!element) {
-			isAppendToBody = true
-			element = createWrapperAndAppendToBody(wrapperId)
-		}
-
-		setWrapperElement(element)
-
-		return () => {
-			const parent = element?.parentNode
-			if (isAppendToBody && parent && element) {
-				parent.removeChild(element)
-			}
-		}
-	}, [wrapperId])
-
-	if (!isDOMReady) return null
-
-	return createPortal(
-		children,
-		wrapperElement ?? document.createElement('div')
-	)
+	// document is not available while rendering on the server
+	return isMounted ? createPortal(children, document.body) : null
 }
+
 export default Portal

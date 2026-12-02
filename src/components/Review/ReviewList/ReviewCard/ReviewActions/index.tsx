@@ -1,144 +1,91 @@
-import {
-	FC,
-	useEffect,
-	useState,
-	MouseEvent,
-	SetStateAction,
-	Dispatch,
-} from 'react'
+import { FC, useEffect, useState } from 'react'
 import ReviewActionButton from '@/components/Review/ReviewList/ReviewCard/ReviewActions/ReviewActionButton'
-import {
-	openLoginModal,
-	showErrorNotification,
-} from '@/handlers/handleModals'
+import { useAuth } from '@/context/AuthProvider'
 import { useModal } from '@/context/ModalProvider'
-import { UserCollections } from '@/constants/enum'
-import { getReviewOrReplyReactions } from '@/firebase/handlers/reviewAndReplyHandlers/getReviewOrReplyReactions'
+import { openLoginModal, showErrorNotification } from '@/handlers/handleModals'
 import { reviewOrReplyReactionsListener } from '@/firebase/handlers/reactionHandlers/reviewOrReplyReactionsListener'
 import { createNewReviewOrReplyReaction } from '@/firebase/handlers/reactionHandlers/createNewReviewOrReplyReaction'
 import { removeReviewOrReplyReaction } from '@/firebase/handlers/reactionHandlers/removeReviewOrReplyReaction'
-import { IAllReactions, IReaction } from '../../../../../../interfaces'
+import {
+	IReactionTarget,
+	ReactionType,
+} from '@/firebase/handlers/reactionHandlers/reactionPaths'
+import { IAllReactions } from '../../../../../../interfaces'
 
-type PropsType = {
-	reviewId: string
-	reviewedItemId: number
-	userId: string
-	onReply: Dispatch<SetStateAction<boolean>> | ((userName: string) => void)
-	collectionType: UserCollections.reviews | UserCollections.replies
-	reviewedItemCollectionType: UserCollections.movie | UserCollections.tv
+type PropsType = IReactionTarget & {
+	onReply: () => void
 }
 
+// Likes, dislikes and the reply button of a review or reply
 const ReviewActions: FC<PropsType> = ({
 	reviewId,
 	reviewedItemId,
-	userId,
-	onReply,
 	collectionType,
 	reviewedItemCollectionType,
+	onReply,
 }) => {
+	const { userId } = useAuth()
 	const { showModal } = useModal()
 	const [reactions, setReactions] = useState<IAllReactions>({
 		likes: [],
 		dislikes: [],
 	})
-	const isCurrentUserLike =
-		reactions.likes.length > 0 &&
-		reactions.likes.some(item => item.key === userId)
-	const isCurrentUserDislike =
-		reactions.dislikes.length > 0 &&
-		reactions.dislikes.some(item => item.key === userId)
+	const isLiked = reactions.likes.some(item => item.key === userId)
+	const isDisliked = reactions.dislikes.some(item => item.key === userId)
 
-	const handleReaction = async (
-		event: MouseEvent<HTMLButtonElement>,
-		reactionType: 'like' | 'dislike',
-		collectionType: UserCollections.reviews | UserCollections.replies
-	) => {
-		if (userId) {
-			const itemConfig = {
-				reviewId,
-				reviewedItemId,
-				collectionType,
-				reactionType,
-				reviewedItemCollectionType,
-			}
+	useEffect(
+		() =>
+			reviewOrReplyReactionsListener(
+				{ reviewId, reviewedItemId, collectionType, reviewedItemCollectionType },
+				setReactions
+			),
+		[reviewId, reviewedItemId, collectionType, reviewedItemCollectionType]
+	)
 
-			try {
-				isCurrentUserReaction(reactionType)
-					? await removeReviewOrReplyReaction(userId, itemConfig)
-					: await createNewReviewOrReplyReaction(userId, itemConfig)
-			} catch (error) {
-				showErrorNotification(showModal, 'An error has occurred')
-			}
-		} else openLoginModal(showModal)
-	}
-
-	const isCurrentUserReaction = (reactionType: 'like' | 'dislike') => {
-		if (reactionType === 'like') {
-			return isCurrentUserLike
-		} else if (reactionType === 'dislike') {
-			return isCurrentUserDislike
+	const handleReaction = async (reactionType: ReactionType) => {
+		if (!userId) {
+			openLoginModal(showModal)
+			return
 		}
-		return false
-	}
 
-	useEffect(() => {
+		const isActive = reactionType === 'like' ? isLiked : isDisliked
 		const itemConfig = {
+			reviewId,
 			reviewedItemId,
 			collectionType,
 			reviewedItemCollectionType,
+			reactionType,
 		}
 
-		getReviewOrReplyReactions(reviewId, itemConfig).then(data => {
-			setReactions({
-				likes: data.likes as IReaction[],
-				dislikes: data.dislikes as IReaction[],
-			})
-		})
-	}, [])
-
-	useEffect(() => {
-		if (userId) {
-			const reviewConfig = {
-				reviewedItemId,
-				collectionType,
-				setReactions,
-				reviewedItemCollectionType,
+		try {
+			// A second click on the same reaction takes it back
+			if (isActive) {
+				await removeReviewOrReplyReaction(userId, itemConfig)
+			} else {
+				await createNewReviewOrReplyReaction(userId, itemConfig)
 			}
-
-			const unsubscribe = reviewOrReplyReactionsListener(
-				reviewId,
-				reviewConfig
-			)
-
-			return () => {
-				unsubscribe()
-			}
+		} catch {
+			showErrorNotification(showModal)
 		}
-	}, [reactions, userId])
+	}
 
 	return (
-		<span className='flex justify-start items-center mt-auto'>
+		<span className='flex flex-wrap items-center gap-2'>
 			<ReviewActionButton
 				title='Like'
 				action='like'
-				onClick={event => handleReaction(event, 'like', collectionType)}
+				onClick={() => handleReaction('like')}
 				counter={reactions.likes.length}
-				isCurrentUserReaction={isCurrentUserLike}
+				isCurrentUserReaction={isLiked}
 			/>
 			<ReviewActionButton
 				title='Dislike'
 				action='dislike'
-				onClick={event =>
-					handleReaction(event, 'dislike', collectionType)
-				}
+				onClick={() => handleReaction('dislike')}
 				counter={reactions.dislikes.length}
-				isCurrentUserReaction={isCurrentUserDislike}
+				isCurrentUserReaction={isDisliked}
 			/>
-			<ReviewActionButton
-				title='Reply'
-				action='reply'
-				onClick={onReply}
-			/>
+			<ReviewActionButton title='Reply' action='reply' onClick={onReply} />
 		</span>
 	)
 }

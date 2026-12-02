@@ -4,16 +4,18 @@ import { auth, database } from '@/firebase/config'
 
 export const removeCollectionItem = async (
 	itemId: number,
-	collectionType: UserCollections
+	collectionType:
+		| UserCollections.movie
+		| UserCollections.tv
+		| UserCollections.person
 ) => {
-	const currentUser = auth.currentUser
-	const currentUserId = currentUser?.uid
-	const collectionPathForRemovedItem = `users/${currentUserId}/collection/${collectionType}/${itemId}`
-	const collectionRefForRemovedItem = ref(
-		database,
-		collectionPathForRemovedItem
-	)
+	const currentUserId = auth.currentUser?.uid
+	if (!currentUserId) throw new Error('Not signed in')
 
-	await remove(collectionRefForRemovedItem)
-	return true
+	await remove(
+		ref(
+			database,
+			`users/${currentUserId}/collection/${collectionType}/${itemId}`
+		)
+	)
 }

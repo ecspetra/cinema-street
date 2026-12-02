@@ -1,40 +1,28 @@
+import { FC, FormEvent, useEffect, useState } from 'react'
+import classNames from 'classnames'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faSliders } from '@fortawesome/free-solid-svg-icons'
 import Title from '@/app/components/UI/Title/Title'
-import {
-	FC,
-	useEffect,
-	Dispatch,
-	useState,
-	SetStateAction,
-	FormEvent,
-	ReactNode,
-} from 'react'
-import Loader from '@/components/Loader'
 import Button from '@/app/components/UI/Button'
-import Error from '@/app/components/UI/Error'
-import SelectOption from '@/app/components/UI/Input/Select/SelectOption'
 import Select from '@/app/components/UI/Input/Select'
-import FilterTagList from '@/components/Tag/FilterTagList'
 import Search from '@/app/components/UI/Search'
+import FilterTagList from '@/components/Tag/FilterTagList'
+import SelectedFilters from '@/app/components/Filter/SelectedFilters'
 import {
 	FilterFields,
 	FilterUrlToSearchMap,
 	UserCollections,
 } from '@/constants/enum'
+import useFilterReducer, { FilterField } from '@/hooks/useFilterReducer'
 import { getCountriesList } from '@/app/components/Filter/handlers/getCountriesList'
-import SelectedFilters from '@/app/components/Filter/SelectedFilters'
-import useFilterReducer, {
-	FilterFormData,
-	groupedFilterFields,
-	ungroupedFilterFields,
-} from '@/hooks/useFilterReducer'
 import { getFilterQuery } from '@/app/components/Filter/handlers/getFilterQuery'
 import { getSelectOptions } from '@/app/components/Filter/handlers/getSelectOptions'
-import { IItemCountry, ITag } from '../../../../interfaces'
+import { IItemCountry } from '../../../../interfaces'
 
 type PropsType = {
-	onApplyFilter: Dispatch<SetStateAction<string>>
+	onApplyFilter: (url: string) => void
 	collectionType: UserCollections.movie | UserCollections.tv
-	fields: (keyof FilterFormData)[]
+	fields: FilterField[]
 	defaultUrl: string
 }
 
@@ -45,99 +33,69 @@ const Filter: FC<PropsType> = ({
 	defaultUrl,
 }) => {
 	const [state, dispatch] = useFilterReducer()
-	const [isLoading, setIsLoading] = useState<boolean>(false)
-	const [error, setError] = useState<string>('')
 	const [countryList, setCountryList] = useState<IItemCountry[]>([])
+	// The form is long, so phones show it on request
+	const [isOpen, setIsOpen] = useState<boolean>(false)
+	const formId = `${collectionType}-filter`
+	const hasCountryField = fields.includes('with_origin_country')
+
+	useEffect(() => {
+		if (!hasCountryField) return
+
+		let isCurrent = true
+
+		getCountriesList()
+			.then(countries => isCurrent && setCountryList(countries))
+			.catch(() => isCurrent && setCountryList([]))
+
+		return () => {
+			isCurrent = false
+		}
+	}, [hasCountryField])
 
 	const handleResetFilter = () => {
 		dispatch({ type: 'RESET' })
 		onApplyFilter(defaultUrl)
 	}
 
-	const handleSelectChange = (field: keyof FilterFormData, value: string) => {
-		dispatch({ type: 'SELECT_FIELD_CHANGE', field, value })
-	}
-
-	const handleArrayFieldChange = (
-		field: keyof FilterFormData,
-		value: object
-	) => {
-		dispatch({ type: 'ARRAY_FIELD_CHANGE', field, value })
-	}
-
-	const handleRemoveFilterTag = (tag: ITag) => {
-		dispatch({ type: 'REMOVE_TAG', tag })
-	}
-
-	const handleToggleTag = (
-		field: keyof FilterFormData,
-		tag: ITag,
-		isChecked: boolean
-	) => {
-		dispatch({ type: 'TOGGLE_TAG', field, tag, isChecked })
-	}
-
-	const handleSearch = async (event: FormEvent) => {
+	const handleSubmit = (event: FormEvent) => {
 		event.preventDefault()
-		setIsLoading(true)
-
-		try {
-			const query =
-				Object.keys(state).length === 0 ? '' : getFilterQuery(state)
-			onApplyFilter(defaultUrl.concat(query))
-			setError('')
-		} catch (error: any) {
-			setError(error.toString())
-		} finally {
-			setIsLoading(false)
-		}
+		onApplyFilter(defaultUrl + getFilterQuery(state))
 	}
 
-	const getFilterField = (field: keyof FilterFormData) => {
+	const renderField = (field: FilterField) => {
 		switch (field) {
 			case 'primary_release_year':
 			case 'first_air_date_year':
 			case 'vote_average.lte':
-				const options = getSelectOptions(field) as string[]
-				const dateAndVoteAverageSelectValue = state[field] ?? 'Select'
 				return (
 					<Select
 						key={field}
+						id={`${formId}-${field}`}
 						label={FilterFields[field]}
-						name={field}
-						onChange={handleSelectChange}
-						defaultValue={dateAndVoteAverageSelectValue}
-					>
-						{options.map((item, idx) => (
-							<SelectOption key={idx} value={item} label={item} />
-						))}
-					</Select>
+						options={getSelectOptions(field)}
+						value={state[field] ?? ''}
+						onChange={value =>
+							dispatch({ type: 'SET_VALUE', field, value })
+						}
+					/>
 				)
-			case 'with_original_language':
-				const countrySelectValue =
-					countryList.find(
-						item => item.iso_3166_1.toLowerCase() === state[field]
-					)?.english_name ?? 'Select'
+			case 'with_origin_country':
 				return (
 					<Select
 						key={field}
+						id={`${formId}-${field}`}
 						label={FilterFields[field]}
-						name={field}
-						onChange={handleSelectChange}
-						defaultValue={countrySelectValue}
-					>
-						{!countryList.length ? (
-							<Loader type='static' />
-						) : (
-							countryList.map((item, idx) => (
-								<SelectOption
-									key={idx}
-									value={item.iso_3166_1.toLowerCase()}
-									label={item.english_name}
-								/>
-							))
-						)}
-					</Select>
+						options={countryList.map(country => ({
+							value: country.iso_3166_1,
+							label: country.english_name,
+						}))}
+						placeholder={countryList.length ? 'Select' : 'Loading...'}
+						value={state[field] ?? ''}
+						onChange={value =>
+							dispatch({ type: 'SET_VALUE', field, value })
+						}
+					/>
 				)
 			case 'with_people':
 			case 'with_companies':
@@ -145,69 +103,67 @@ const Filter: FC<PropsType> = ({
 				return (
 					<Search
 						key={field}
-						name={field}
+						name={`${formId}-${field}`}
 						label={FilterFields[field]}
-						urlToFetch={FilterUrlToSearchMap[field].toString()}
-						onSearch={handleArrayFieldChange}
+						urlToFetch={FilterUrlToSearchMap[field]}
+						onSelectItem={tag =>
+							dispatch({ type: 'ADD_TAG', field, tag })
+						}
 					/>
 				)
 			case 'with_genres':
-				return (
-					<FilterTagList
-						key={field}
-						tags={state[field] ?? []}
-						onToggle={handleToggleTag}
-						name={field}
-						type={collectionType}
-					/>
-				)
+				return null
 		}
 	}
-
-	const renderFieldGroup = (
-		filterFieldGroup:
-			| typeof groupedFilterFields
-			| typeof ungroupedFilterFields
-	): ReactNode => {
-		return filterFieldGroup.map(field => {
-			if (fields.includes(field)) return getFilterField(field)
-		})
-	}
-
-	useEffect(() => {
-		const fetchCountriesList = async () => {
-			const countryList = await getCountriesList(collectionType)
-			setCountryList(countryList)
-		}
-
-		fetchCountriesList()
-	}, [])
 
 	return (
-		<div className='mb-16 bg-gray-950'>
-			<Title>Filter</Title>
-			<form onSubmit={handleSearch}>
-				<div className='grid grid-cols-1 md:grid-cols-3 gap-4 mb-4'>
-					{renderFieldGroup(groupedFilterFields)}
+		<section className='section'>
+			<div className='flex justify-between items-center gap-4 mb-5'>
+				<Title className='!mb-0'>Filter</Title>
+				<Button
+					context='empty'
+					className='!w-auto md:!hidden'
+					onClick={() => setIsOpen(!isOpen)}
+					ariaExpanded={isOpen}
+				>
+					<FontAwesomeIcon icon={faSliders} className='mr-2' />
+					{isOpen ? 'Hide filters' : 'Show filters'}
+				</Button>
+			</div>
+			<form
+				id={formId}
+				onSubmit={handleSubmit}
+				className={classNames(!isOpen && 'hidden md:block')}
+			>
+				<div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6'>
+					{fields.map(renderField)}
 				</div>
-				<div>{renderFieldGroup(ungroupedFilterFields)}</div>
+				{fields.includes('with_genres') && (
+					<FilterTagList
+						selectedTags={state.with_genres ?? []}
+						onToggle={(tag, isSelected) =>
+							dispatch({
+								type: isSelected ? 'REMOVE_TAG' : 'ADD_TAG',
+								field: 'with_genres',
+								tag,
+							})
+						}
+						type={collectionType}
+					/>
+				)}
 				<SelectedFilters
 					formData={state}
-					onRemove={handleRemoveFilterTag}
+					onRemove={(field, tag) =>
+						dispatch({ type: 'REMOVE_TAG', field, tag })
+					}
 					onReset={handleResetFilter}
 					countryList={countryList}
 				/>
 				<Button type='submit' className='mx-auto'>
-					{isLoading ? <Loader isShowText type='static' /> : 'Apply'}
+					Apply
 				</Button>
-				{error && (
-					<Error
-						className='px-4 py-2 bg-rose-600/20 w-full rounded-md'
-						error={error}
-					/>
-				)}
 			</form>
-		</div>
+		</section>
 	)
 }
 

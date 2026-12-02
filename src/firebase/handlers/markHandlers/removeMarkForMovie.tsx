@@ -1,5 +1,6 @@
 import { ref, remove } from 'firebase/database'
 import { database } from '@/firebase/config'
+import { invalidateMarksCache } from '@/firebase/handlers/markHandlers/getMarkForMovieOrTVShow'
 import { UserCollections } from '@/constants/enum'
 
 export const removeMarkForMovie = async (
@@ -8,11 +9,14 @@ export const removeMarkForMovie = async (
 		markKey: string
 		collectionType: UserCollections.movie | UserCollections.tv
 	}
-): Promise<boolean> => {
+) => {
 	const { markKey, collectionType } = markConfig
-	const removedMarkPath = `users/${userId}/collection/marks/${collectionType}/${markKey}`
-	const removedMarkRef = ref(database, removedMarkPath)
 
-	await remove(removedMarkRef)
-	return true
+	await remove(
+		ref(
+			database,
+			`users/${userId}/collection/marks/${collectionType}/${markKey}`
+		)
+	)
+	invalidateMarksCache()
 }

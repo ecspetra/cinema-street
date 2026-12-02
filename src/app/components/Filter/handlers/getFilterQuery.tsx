@@ -1,21 +1,16 @@
 import { FilterFormData } from '@/hooks/useFilterReducer'
 
-export const getFilterQuery = (state: FilterFormData) => {
-	let filterQueryArray: string[] = []
+// Turns the filter form into TMDB discover parameters, e.g. "&with_genres=28,12"
+export const getFilterQuery = (state: FilterFormData) =>
+	Object.entries(state)
+		.map(([field, value]) => {
+			const fieldValue = Array.isArray(value)
+				? value.map(tag => tag.id).join(',')
+				: value
 
-	for (const key in state) {
-		if (state.hasOwnProperty(key)) {
-			const formFieldValue = state[key]
-			const formFieldIds = Array.isArray(formFieldValue)
-				? formFieldValue.map(item => item?.id).join(',')
-				: formFieldValue?.id
-			const stringValue = Array.isArray(formFieldValue)
-				? formFieldIds
-				: `${formFieldValue}`
-
-			filterQueryArray.push(`${key}=${stringValue || ''}`)
-		}
-	}
-
-	return `&${filterQueryArray.join('&').replace(/\s/g, '')}`
-}
+			return `&${field}=${encodeURIComponent(fieldValue ?? '').replace(
+				/%2C/g,
+				','
+			)}`
+		})
+		.join('')

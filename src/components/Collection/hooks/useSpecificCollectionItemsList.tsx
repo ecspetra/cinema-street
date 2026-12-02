@@ -1,79 +1,66 @@
-import { useEffect, useState } from 'react'
-import { IFetchedResult, IItemCard } from '../../../../interfaces'
+import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '@/context/AuthProvider'
 import { getCollectionItemsList } from '@/firebase/handlers/userCollectionHandlers/getCollectionItemsList'
 import { specificCollectionListener } from '@/firebase/handlers/userCollectionHandlers/specificCollectionListener'
+import { SPECIFIC_COLLECTION_PAGE_SIZE } from '@/handlers/getSpecificCollectionPage'
+import { mergeUniqueById } from '@/handlers/mergeUniqueById'
 import { UserCollections } from '@/constants/enum'
+import { IItemCard } from '../../../../interfaces'
 
+// One kind of item from the signed-in user's collection, page by page
 const useSpecificCollectionItemsList = (
-	items: IItemCard[],
-	collectionConfig: {
-		isMoreDataAvailable: boolean
-		collectionType:
-			| UserCollections.movie
-			| UserCollections.tv
-			| UserCollections.person
-	}
+	initialItems: IItemCard[],
+	initialHasMore: boolean,
+	collectionType:
+		| UserCollections.movie
+		| UserCollections.tv
+		| UserCollections.person
 ) => {
-	const { isMoreDataAvailable, collectionType } = collectionConfig
-	const [isFirstRender, setIsFirstRender] = useState<boolean>(true)
-	const [isLoading, setIsLoading] = useState<boolean>(false)
-	const [lastItemId, setLastItemId] = useState<string | undefined>(undefined)
-	const [itemsToShow, setItemsToShow] = useState<IItemCard[]>([])
-	const [isShowMoreButton, setIsShowMoreButton] = useState<boolean>(false)
 	const { userId } = useAuth()
+	const [items, setItems] = useState<IItemCard[]>(initialItems)
+	const [hasMore, setHasMore] = useState<boolean>(initialHasMore)
+	const [isLoading, setIsLoading] = useState<boolean>(false)
+	const lastItemId = items[items.length - 1]?.id
 
-	const showMore = () => {
-		setLastItemId(itemsToShow[itemsToShow.length - 1].id.toString())
-	}
+	useEffect(() => {
+		setItems(initialItems)
+		setHasMore(initialHasMore)
+	}, [initialItems, initialHasMore])
 
-	const getMoreCollectionItems = async () => {
+	// Cards removed with their collection button leave the list
+	useEffect(() => {
+		if (!userId) return
+
+		return specificCollectionListener(userId, collectionType, removedId =>
+			setItems(prevItems => prevItems.filter(item => item.id !== removedId))
+		)
+	}, [userId, collectionType])
+
+	const showMore = useCallback(() => {
 		setIsLoading(true)
-		const result = (await getCollectionItemsList(
+
+		getCollectionItemsList(
 			userId,
 			collectionType,
-			20,
-			lastItemId
-		)) as IFetchedResult<IItemCard>
-		setItemsToShow(prevState => [...prevState, ...result.items])
-		setIsShowMoreButton(result.isMoreDataAvailable)
-		setIsLoading(false)
-		setLastItemId(undefined)
-	}
+			SPECIFIC_COLLECTION_PAGE_SIZE,
+			lastItemId !== undefined ? String(lastItemId) : undefined
+		)
+			.then(result => {
+				setItems(prevItems =>
+					mergeUniqueById(prevItems, result.items as IItemCard[])
+				)
+				setHasMore(result.isMoreDataAvailable)
+			})
+			.catch(() => setHasMore(false))
+			.finally(() => setIsLoading(false))
+	}, [userId, collectionType, lastItemId])
 
+	// Every shown card was removed but the collection has more
 	useEffect(() => {
-		const collectionConfig = {
-			collectionType,
-			oldItems: itemsToShow,
-			setItems: setItemsToShow,
-			setIsMoreDataAvailable: setIsShowMoreButton,
-		}
+		if (!items.length && hasMore && !isLoading) showMore()
+	}, [items.length, hasMore, isLoading, showMore])
 
-		const unsubscribe = specificCollectionListener(userId, collectionConfig)
-
-		return () => {
-			unsubscribe()
-		}
-	}, [itemsToShow])
-
-	useEffect(() => {
-		if (
-			lastItemId ||
-			(!itemsToShow.length && isShowMoreButton && !isFirstRender)
-		) {
-			getMoreCollectionItems()
-		}
-	}, [lastItemId, itemsToShow, isShowMoreButton])
-
-	useEffect(() => {
-		setItemsToShow(items)
-		setTimeout(() => {
-			setIsShowMoreButton(isMoreDataAvailable)
-		}, 1500)
-		setIsFirstRender(false)
-	}, [items])
-
-	return { isShowMoreButton, isLoading, itemsToShow, showMore }
+	return { items, hasMore, isLoading, showMore }
 }
 
 export default useSpecificCollectionItemsList

@@ -1,71 +1,53 @@
-import { FC, useEffect, useState } from 'react'
-import { ITag } from '../../../interfaces'
+import { FC } from 'react'
 import { faCheck, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import classNames from 'classnames'
-import Button from '@/app/components/UI/Button'
+import { ITag } from '../../../interfaces'
 
 type PropsType = {
 	tag: ITag
-	isEdit?: boolean
+	// Without onClick the tag is plain text
+	onClick?: (tag: ITag) => void
 	isSelected?: boolean
-	onToggle?: (tag: ITag, isChecked: boolean) => void
-	onRemove?: (tag: ITag) => void
+	isRemovable?: boolean
 }
+
+const tagClassNames =
+	'bg-gray-800 border border-white/10 rounded flex items-center text-xs leading-none px-2.5 py-1.5 mr-1.5 mb-1.5 last:mr-0'
 
 const Tag: FC<PropsType> = ({
 	tag,
-	isEdit = false,
+	onClick,
 	isSelected = false,
-	onToggle,
-	onRemove,
+	isRemovable = false,
 }) => {
-	const [isChecked, setIsChecked] = useState<boolean>(isSelected)
-
-	const handleToggleIsChecked = () => {
-		if (onToggle) {
-			onToggle(tag, isChecked)
-			setIsChecked(!isChecked)
-		} else {
-			onRemove && onRemove(tag)
-		}
+	if (!onClick) {
+		return <span className={tagClassNames}>{tag.name}</span>
 	}
 
-	useEffect(() => {
-		setIsChecked(isSelected)
-	}, [isSelected])
-
 	return (
-		<>
-			{isEdit ? (
-				<Button
-					context='tag'
-					onClick={handleToggleIsChecked}
-					className={classNames(
-						isChecked && '!bg-rose-900/30 text-rose-500',
-						isEdit && 'hover:bg-rose-900/30'
-					)}
-				>
-					{isChecked && (
-						<FontAwesomeIcon
-							icon={faCheck}
-							className='w-3 h-3 mr-1'
-						/>
-					)}
-					{tag.name}
-					{onRemove && (
-						<FontAwesomeIcon
-							icon={faXmark}
-							className='w-3 h-3 ml-2'
-						/>
-					)}
-				</Button>
-			) : (
-				<span className='bg-gray-800 rounded flex text-xs leading-none px-2 py-1 my-0 mr-1 mb-1 last:mr-0'>
-					{tag.name}
-				</span>
+		<button
+			type='button'
+			aria-pressed={isRemovable ? undefined : isSelected}
+			onClick={() => onClick(tag)}
+			className={classNames(
+				tagClassNames,
+				'duration-300 hover:bg-rose-900/30 min-h-[32px]',
+				isSelected && '!bg-rose-900/30 text-rose-500'
 			)}
-		</>
+		>
+			{isSelected && (
+				<FontAwesomeIcon icon={faCheck} className='w-3 h-3 mr-1' />
+			)}
+			{tag.name}
+			{isRemovable && (
+				<FontAwesomeIcon
+					icon={faXmark}
+					className='w-3 h-3 ml-2'
+					aria-label='Remove'
+				/>
+			)}
+		</button>
 	)
 }
 

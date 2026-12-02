@@ -3,26 +3,19 @@ import { IFullUserInfo } from '../../interfaces'
 import { getUserFriendList } from '@/firebase/handlers/friendHandlers/getUserFriendList'
 import { getUserProfileInfo } from '@/firebase/handlers/profileHandlers/getUserProfileInfo'
 
+export class UserNotFoundError extends Error {}
+
 export const getUserProfilePageData = async (
 	userIdFromUrl: string
 ): Promise<IFullUserInfo> => {
-	try {
-		let friendList: IFullUserInfo[] = []
-		const user = await getUserProfileInfo(userIdFromUrl)
-		const userCollection = await getUserCollection(userIdFromUrl)
+	const [user, collection] = await Promise.all([
+		getUserProfileInfo(userIdFromUrl),
+		getUserCollection(userIdFromUrl),
+	])
 
-		if (user.friends) {
-			friendList = await getUserFriendList(
-				user.friends as { userId: string }[]
-			)
-		}
+	if (!user?.info) throw new UserNotFoundError('User not found')
 
-		return {
-			info: user.info,
-			friends: friendList,
-			collection: userCollection,
-		}
-	} catch (error) {
-		throw error
-	}
+	const friends = user.friends ? await getUserFriendList(user.friends) : []
+
+	return { info: user.info, friends, collection }
 }

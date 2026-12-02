@@ -1,64 +1,45 @@
 import { FC } from 'react'
-import { IReviewItemCard } from '../../../../interfaces'
 import Button from '@/app/components/UI/Button'
 import ReplyCard from '@/components/Review/ReplyList/ReplyCard'
+import usePagedItems from '@/components/Review/hooks/usePagedItems'
 import { UserCollections } from '@/constants/enum'
-import useReplyList from '@/components/Review/hooks/useReplyList'
+import { IReviewItemCard } from '../../../../interfaces'
 
 type PropsType = {
-	reviewedItemId: number
-	userId: string
-	reviewId: string
 	replies: IReviewItemCard[]
-	onReply: (userName: string) => void
+	reviewedItemId: number
 	collectionType: UserCollections.movie | UserCollections.tv
-	isCollectionList?: boolean
+	onReply: (userName: string) => void
 }
 
 const ReplyList: FC<PropsType> = ({
-	reviewedItemId,
-	userId,
-	reviewId,
 	replies,
-	onReply,
+	reviewedItemId,
 	collectionType,
-	isCollectionList = false,
+	onReply,
 }) => {
-	const collectionInfo = { collectionType, reviewedItemId, reviewId }
+	const { visibleItems, isShowMoreButton, buttonText, toggleVisibleItems } =
+		usePagedItems(replies, 2)
 
-	const {
-		itemsToShow,
-		maxReviewsLength,
-		isShowMoreButton,
-		buttonText,
-		handleItemsToShowLength,
-	} = useReplyList(replies, collectionInfo, userId)
-
-	if (!itemsToShow.length) return null
+	if (!replies.length) return null
 
 	return (
-		<span className='mt-4 block'>
-			{itemsToShow.slice(0, maxReviewsLength).map(item => (
+		<div className='flex flex-col gap-3'>
+			{visibleItems.map(reply => (
 				<ReplyCard
-					key={item.id}
-					reply={item}
-					userId={userId}
+					key={reply.id}
+					reply={reply}
 					reviewedItemId={reviewedItemId}
-					onReply={onReply}
-					isCollectionItem={isCollectionList}
 					collectionType={collectionType}
+					onReply={onReply}
 				/>
 			))}
 			{isShowMoreButton && (
-				<Button
-					className='mx-auto'
-					context='empty'
-					onClick={handleItemsToShowLength}
-				>
+				<Button className='mx-auto' context='empty' onClick={toggleVisibleItems}>
 					{buttonText}
 				</Button>
 			)}
-		</span>
+		</div>
 	)
 }
 

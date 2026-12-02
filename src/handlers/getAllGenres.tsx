@@ -4,41 +4,48 @@ import { UserCollections } from '@/constants/enum'
 
 type GenresType = UserCollections.movie | UserCollections.tv | 'all'
 
-export const getAllGenres = async (type: GenresType) => {
-	let genres
-	const getGenres = async (type: GenresType) => {
-		const response = await fetch(
-			URL_TO_FETCH_ALL_GENRES.replace(`{queryParam}`, type)
-		)
-		if (!response.ok) {
-			throw `Failed to fetch genres`
-		}
+const genresRequests = new Map<GenresType, Promise<ITag[]>>()
 
-		const result = await response.json()
-		return result.genres ?? []
+const fetchGenres = async (
+	type: UserCollections.movie | UserCollections.tv
+): Promise<ITag[]> => {
+	const response = await fetch(
+		URL_TO_FETCH_ALL_GENRES.replace('{queryParam}', type)
+	)
+
+	if (!response.ok) throw new Error('Failed to fetch genres')
+
+	const result = await response.json()
+	return result.genres ?? []
+}
+
+const fetchGenresByType = async (type: GenresType): Promise<ITag[]> => {
+	if (type !== 'all') return fetchGenres(type)
+
+	const [movieGenres, tvGenres] = await Promise.all([
+		getAllGenres(UserCollections.movie),
+		getAllGenres(UserCollections.tv),
+	])
+	const movieGenreIds = new Set(movieGenres.map(genre => genre.id))
+
+	return [
+		...movieGenres,
+		...tvGenres.filter(genre => !movieGenreIds.has(genre.id)),
+	]
+}
+
+// Genres are requested for every list of cards, so each list is fetched once
+// and shared
+export const getAllGenres = (type: GenresType): Promise<ITag[]> => {
+	let request = genresRequests.get(type)
+
+	if (!request) {
+		request = fetchGenresByType(type).catch(error => {
+			genresRequests.delete(type)
+			throw error
+		})
+		genresRequests.set(type, request)
 	}
 
-	switch (type) {
-		case 'movie':
-			genres = await getGenres(UserCollections.movie)
-			return genres
-		case 'tv':
-			genres = await getGenres(UserCollections.tv)
-			return genres
-		case 'all':
-			const movieGenres = await getGenres(UserCollections.movie)
-			const tvGenres = await getGenres(UserCollections.tv)
-			const mergedGenres = [
-				...movieGenres,
-				...tvGenres.filter(
-					(tvGenre: ITag) =>
-						!movieGenres.some(
-							(movieGenre: ITag) => tvGenre.id === movieGenre.id
-						)
-				),
-			]
-			return mergedGenres.map((genre: any) =>
-				JSON.parse(JSON.stringify(genre))
-			)
-	}
+	return request
 }

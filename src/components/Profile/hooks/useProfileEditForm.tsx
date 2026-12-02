@@ -1,123 +1,53 @@
-import useProfileEditFormReducer, {
-	IProfileEditFormData,
-} from '@/components/Profile/hooks/useProfileEditFormReducer'
+import { FormEvent } from 'react'
 import { useModal } from '@/context/ModalProvider'
-import { ChangeEvent, Dispatch, FormEvent, SetStateAction } from 'react'
-import { ERROR_MESSAGES } from '@/constants/errorMessages'
 import { showSuccessNotification } from '@/handlers/handleModals'
-import { DateValueType } from 'react-tailwindcss-datepicker'
-import { IUser } from '../../../../interfaces'
+import { getErrorMessage } from '@/handlers/getErrorMessage'
 import { updateUserProfileInfo } from '@/firebase/handlers/profileHandlers/updateUserProfileInfo'
+import useFormState from '@/hooks/useFormState'
+import { ERROR_MESSAGES } from '@/constants/errorMessages'
+import { IUser } from '../../../../interfaces'
 
-const useProfileEditForm = (
-	profileInfo: IUser,
-	onFormClose: Dispatch<SetStateAction<boolean>>
-) => {
-	const [state, dispatch] = useProfileEditFormReducer(profileInfo)
+const useProfileEditForm = (profileInfo: IUser, onFormClose: () => void) => {
+	const form = useFormState({
+		name: profileInfo.displayName,
+		country: profileInfo.country ?? '',
+		dateOfBirth: profileInfo.dateOfBirth ?? '',
+		about: profileInfo.about ?? '',
+	})
 	const { showModal } = useModal()
-	const isNameValid = state.formData.name.value.length > 0
-
-	const handleNameChange = (event: ChangeEvent<HTMLInputElement>) => {
-		const error =
-			event.target.value === '' ? ERROR_MESSAGES.REQUIRED_FIELD : ''
-		updateField('name', event.target.value, error)
-	}
-
-	const handleCountryChange = (event: ChangeEvent<HTMLInputElement>) => {
-		updateField('country', event.target.value, '')
-	}
-
-	const handleDateOfBirthChange = (date: DateValueType | null) => {
-		let formattedDate
-
-		if (!date) {
-			formattedDate = ''
-		} else {
-			formattedDate = date.startDate
-		}
-
-		updateField('dateOfBirth', formattedDate as string, '')
-	}
-
-	const handleTextareaChange = (value: string) => {
-		updateField('about', value, '')
-	}
-
-	const updateField = (
-		fieldName: keyof IProfileEditFormData,
-		value: string,
-		error: string
-	) => {
-		dispatch({
-			type: 'SET_FORM_DATA',
-			payload: {
-				...state.formData,
-				[fieldName]: { ...state.formData[fieldName], value, error },
-			},
-		})
-
-		if (!state.isTouched) {
-			dispatch({ type: 'SET_TOUCHED', payload: true })
-		}
-	}
-
-	const updateFormError = (error: string) => {
-		dispatch({
-			type: 'SET_FORM_DATA',
-			payload: {
-				...state.formData,
-				formError: { error },
-			},
-		})
-	}
-
-	const clearForm = () => {
-		dispatch({ type: 'CLEAR_FORM' })
-	}
 
 	const handleSubmit = async (event: FormEvent) => {
 		event.preventDefault()
-		dispatch({ type: 'SET_LOADING', payload: true })
 
-		if (isNameValid && state.isTouched) {
-			try {
-				await updateUserProfileInfo(state.formData)
+		const { name, country, dateOfBirth, about } = form.values
+		const isValid = form.validate({
+			name: name.trim() ? '' : ERROR_MESSAGES.REQUIRED_FIELD,
+		})
 
-				onFormClose(false)
-				updateFormError('')
-				clearForm()
-				showSuccessNotification(
-					showModal,
-					'Your profile was successfully updated'
-				)
-			} catch (error: any) {
-				updateFormError(error.toString())
-			} finally {
-				dispatch({ type: 'SET_LOADING', payload: false })
-			}
-		} else {
-			dispatch({
-				type: 'SET_FORM_DATA',
-				payload: {
-					...state.formData,
-					name: {
-						...state.formData.name,
-						error: isNameValid ? '' : ERROR_MESSAGES.REQUIRED_FIELD,
-					},
-				},
+		if (!isValid) return
+
+		form.setIsLoading(true)
+
+		try {
+			await updateUserProfileInfo({
+				displayName: name.trim(),
+				country: country.trim(),
+				dateOfBirth,
+				about: about.trim(),
 			})
-			dispatch({ type: 'SET_LOADING', payload: false })
+			onFormClose()
+			showSuccessNotification(
+				showModal,
+				'Your profile was successfully updated'
+			)
+		} catch (error) {
+			form.setFormError(getErrorMessage(error))
+		} finally {
+			form.setIsLoading(false)
 		}
 	}
 
-	return {
-		state,
-		handleNameChange,
-		handleCountryChange,
-		handleDateOfBirthChange,
-		handleTextareaChange,
-		handleSubmit,
-	}
+	return { form, handleSubmit }
 }
 
 export default useProfileEditForm

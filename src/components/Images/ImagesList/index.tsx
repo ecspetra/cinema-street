@@ -1,97 +1,70 @@
 import { FC } from 'react'
-import { IBackdrop, IPersonImage } from '../../../../interfaces'
-import Image from '../../../components/Images/Image'
-import defaultMovieImage from '../../../app/assets/images/default-movie-image.svg'
-import Button from '../../../app/components/UI/Button'
-import Title from '../../../app/components/UI/Title/Title'
-import ImagesSlider from '../ImagesSlider/index'
-import { useModal } from '@/context/ModalProvider'
-import classNames from 'classnames'
-import EmptyList from '@/components/List/EmptyList'
-import useItemsToShow from '@/hooks/useItemsToShow'
 import { uuidv4 } from '@firebase/util'
+import Image from '@/components/Images/Image'
+import ImagesSlider from '@/components/Images/ImagesSlider'
+import EmptyList from '@/components/List/EmptyList'
+import ShowAllButton from '@/components/List/ShowAllButton'
+import Title from '@/app/components/UI/Title/Title'
+import defaultMovieImage from '@/app/assets/images/default-movie-image.svg'
+import { useModal } from '@/context/ModalProvider'
+import useItemsToShow from '@/hooks/useItemsToShow'
 import { SLIDER_IMAGE_SRC } from '@/constants/images'
+import { IBackdrop } from '../../../../interfaces'
 
 type PropsType = {
-	images: IBackdrop[] | IPersonImage[]
+	images: IBackdrop[]
 	isPersonImages?: boolean
-	className?: string
 }
 
-const ImagesList: FC<PropsType> = ({
-	images,
-	isPersonImages = false,
-	className,
-}) => {
+const ImagesList: FC<PropsType> = ({ images, isPersonImages = false }) => {
 	const { showModal } = useModal()
-	const {
-		itemsToShow,
-		getItemsToShow,
-		isShowMoreButton,
-		buttonText,
-		listRef,
-	} = useItemsToShow(images, 12)
+	const { itemsToShow, toggleItemsToShow, isShowMoreButton, buttonText, listRef } =
+		useItemsToShow(images, 12)
+	const aspectClassName = isPersonImages ? 'aspect-[2/3]' : 'aspect-video'
 
-	const handleSliderImage = (idx: number) => {
+	const openSlider = (idx: number) => {
 		showModal({
 			id: uuidv4(),
-			modalTitle: '',
-			modalText: '',
-			modalClassName: isPersonImages ? '!p-0' : '!max-w-7xl !p-0',
+			modalClassName: isPersonImages
+				? '!p-0 !pt-0 !max-w-md'
+				: '!p-0 !pt-0 !max-w-7xl',
 			modalContent: (
 				<ImagesSlider
 					images={images}
 					initialSliderImageIdx={idx}
-					isPersonImages={isPersonImages}
+					aspectClassName={aspectClassName}
 				/>
 			),
-			alertInfo: null,
 		})
 	}
 
-	if (!images.length) {
-		return <EmptyList title='Images' />
-	}
+	if (!images.length) return <EmptyList title='Images' />
 
 	return (
-		<div ref={listRef} className={classNames('mb-16', className)}>
+		<section ref={listRef} className='section'>
 			<Title>Images</Title>
-			<div className='grid grid-cols-[repeat(auto-fill,calc((100vw-24px)/3))] md:grid-cols-[repeat(auto-fill,calc((100vw-416px)/3))] xl:grid-cols-[repeat(auto-fill,calc(864px/3))] gap-1 justify-start'>
-				{(itemsToShow as IBackdrop[]).map((item, idx) => (
-					<Button
-						key={idx}
-						context='image'
-						onClick={() => handleSliderImage(idx)}
+			<div className='grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2'>
+				{itemsToShow.map((item, idx) => (
+					<button
+						key={item.file_path}
+						type='button'
+						onClick={() => openSlider(idx)}
+						aria-label={`Open image ${idx + 1} of ${images.length}`}
+						className='block rounded'
 					>
 						<Image
-							className={
-								isPersonImages
-									? 'aspect-[2/3]'
-									: 'aspect-[215/121]'
-							}
-							src={
-								item.file_path
-									? SLIDER_IMAGE_SRC.replace(
-											'{imageSrc}',
-											item.file_path
-									  )
-									: ''
-							}
+							alt=''
+							className={aspectClassName}
+							src={SLIDER_IMAGE_SRC.replace('{imageSrc}', item.file_path)}
 							defaultImage={defaultMovieImage}
 						/>
-					</Button>
+					</button>
 				))}
 			</div>
 			{isShowMoreButton && (
-				<Button
-					className='mx-auto mt-8'
-					context='empty'
-					onClick={getItemsToShow}
-				>
-					{buttonText}
-				</Button>
+				<ShowAllButton onClick={toggleItemsToShow}>{buttonText}</ShowAllButton>
 			)}
-		</div>
+		</section>
 	)
 }
 

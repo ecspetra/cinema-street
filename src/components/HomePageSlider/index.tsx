@@ -1,10 +1,8 @@
 import { FC } from 'react'
 import HomePageSliderItemsList from '@/components/HomePageSlider/HomePageSliderItemsList'
-import Image from '@/components/Images/Image'
-import defaultMovieImage from '@/app/assets/images/default-movie-image.svg'
-import TopBanner from '@/components/TopBanner'
+import HomeScreen from '@/components/HomePageSlider/HomeScreen'
+import Loader from '@/components/Loader'
 import Title from '@/app/components/UI/Title/Title'
-import ReactPlayer from 'react-player'
 import { IFetchedResult, IUpcomingMovieItem } from '../../../interfaces'
 import useHomePageSlider from '@/components/HomePageSlider/hooks/useHomePageSlider'
 
@@ -13,34 +11,29 @@ type PropsType = {
 }
 
 const HomePageSlider: FC<PropsType> = ({ itemsList }) => {
-	const { imageFullSrc, videoSrc, selectedItem, setSelectedItem } =
+	const { movie, isFailed, selectedItem, setSelectedItem } =
 		useHomePageSlider(itemsList)
 
 	return (
 		<>
-			<TopBanner
-				imageSrc={imageFullSrc}
-				className='-mb-72 after:h-full'
-			/>
-			<Title>Upcoming movies</Title>
-			<div className='bg-gray-500 p-[1px] flex flex-wrap md:flex-nowrap justify-between items-stretch md:max-h-[500px] mb-16 mt-44 md:mt-0'>
-				{videoSrc ? (
-					<ReactPlayer
-						url={`https://www.youtube.com/watch?v=${videoSrc}`}
-						controls={true}
-						width={'100%'}
-						height={'auto'}
-						style={{
-							aspectRatio: '16/9',
-						}}
-					/>
-				) : (
-					<Image
-						src={imageFullSrc}
-						defaultImage={defaultMovieImage}
-						className='aspect-[215/121]'
-					/>
-				)}
+			{movie ? (
+				<HomeScreen key={movie.info.id} movie={movie} />
+			) : (
+				selectedItem && (
+					<div className='relative -mt-[var(--header-height)] mx-[calc(var(--gutter)*-1)] h-[560px] md:h-[min(92vh,1100px)] bg-dusk flex items-center justify-center'>
+						{isFailed ? (
+							<p>
+								This movie could not be loaded. Choose another
+								one below.
+							</p>
+						) : (
+							<Loader type='static' />
+						)}
+					</div>
+				)
+			)}
+			<div className='mx-[calc(var(--gutter)*-1)] px-[var(--gutter)] border-y border-white/15 py-6 mb-10'>
+				<Title variant='h2'>Upcoming movies</Title>
 				<HomePageSliderItemsList
 					itemsList={itemsList.items}
 					isMoreDataAvailable={itemsList.isMoreDataAvailable}

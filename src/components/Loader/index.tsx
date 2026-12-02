@@ -6,6 +6,7 @@ import classNames from 'classnames'
 type PropsType = {
 	className?: string
 	isShowText?: boolean
+	// 'absolute' covers its positioned parent, 'static' sits in the flow
 	type?: 'absolute' | 'static'
 	isPageLoader?: boolean
 }
@@ -14,27 +15,29 @@ const Loader: FC<PropsType> = ({
 	className,
 	isShowText = false,
 	type = 'absolute',
-	isPageLoader,
-}) => {
-	return (
-		<span
+	isPageLoader = false,
+}) => (
+	<span
+		role='status'
+		className={classNames(
+			'w-full h-full flex justify-center items-center',
+			type === 'absolute' && 'absolute inset-0 bg-gray-900',
+			className
+		)}
+	>
+		{isShowText ? (
+			<span className='mr-2'>Loading</span>
+		) : (
+			<span className='sr-only'>Loading</span>
+		)}
+		<FontAwesomeIcon
 			className={classNames(
-				'w-full h-full flex justify-center items-center',
-				type === 'absolute' &&
-					'absolute inset-1/2 -translate-x-1/2 -translate-y-1/2 bg-gray-900',
-				className
+				'animate-spin',
+				isPageLoader ? 'w-8 h-8' : 'w-4 h-4'
 			)}
-		>
-			{isShowText && <span className='mr-2'>Loading</span>}
-			<FontAwesomeIcon
-				className={classNames(
-					'w-4 h-4 animate-spin',
-					isPageLoader && 'w-8 h-8'
-				)}
-				icon={faCircleNotch}
-			/>
-		</span>
-	)
-}
+			icon={faCircleNotch}
+		/>
+	</span>
+)
 
 export default Loader

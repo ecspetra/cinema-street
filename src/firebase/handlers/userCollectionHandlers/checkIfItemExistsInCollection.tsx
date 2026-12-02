@@ -9,11 +9,14 @@ export const checkIfItemExistsInCollection = async (
 		| UserCollections.tv
 		| UserCollections.person
 ): Promise<boolean> => {
-	const currentUser = auth.currentUser
-	const currentUserId = currentUser?.uid
-	const collectionPathForItem = `users/${currentUserId}/collection/${collectionType}/${itemId}`
-	const collectionRefForItem = ref(database, collectionPathForItem)
+	const currentUserId = auth.currentUser?.uid
+	if (!currentUserId) return false
 
-	const snapshot = await get(collectionRefForItem)
+	const snapshot = await get(
+		ref(
+			database,
+			`users/${currentUserId}/collection/${collectionType}/${itemId}`
+		)
+	)
 	return snapshot.exists()
 }

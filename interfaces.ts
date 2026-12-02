@@ -1,5 +1,6 @@
+import { ReactNode } from 'react'
 import { UserCollections } from '@/constants/enum'
-import { FilterFormData } from '@/hooks/useFilterReducer'
+import { FilterField } from '@/hooks/useFilterReducer'
 
 export interface IFetchedResult<T> {
 	isMoreDataAvailable: boolean
@@ -9,7 +10,7 @@ export interface IFetchedResult<T> {
 export interface ITag {
 	id?: number
 	name?: string
-	field?: keyof FilterFormData
+	field?: FilterField
 }
 
 export interface IBackdrop {
@@ -24,21 +25,6 @@ export interface IVideoData {
 
 export interface IPersonImage {
 	file_path: string
-}
-
-export interface IDetailsTextArrayItemType {
-	name: string
-}
-
-export interface IDetailsItemText {
-	birthday: string
-	deathday?: string | null
-}
-
-export interface IDetailsItem {
-	type: string
-	title: string | IDetailsItemText
-	text: string | IDetailsItemText | IDetailsTextArrayItemType[]
 }
 
 export interface IMarkFromDB {
@@ -67,6 +53,7 @@ export interface IReviewItemCard {
 }
 
 export interface IItemCard {
+	backdrop_path?: string
 	id: number
 	media_type?: string
 	gender?: number
@@ -85,6 +72,7 @@ export interface IItemCard {
 
 export interface IUpcomingMovieItem {
 	id: number
+	backdrop_path?: string
 	release_date?: string
 	title?: string
 	genres?: ITag[]
@@ -102,11 +90,12 @@ export interface ITVSeasonCard {
 
 export interface IMovieOrTVShowBasicInfo {
 	id: number
+	backdrop_path?: string
 	poster_path: string
 	tagline: string
 	genres: ITag[]
-	production_countries: object[]
-	production_companies: object[]
+	production_countries: { name: string }[]
+	production_companies: { name: string }[]
 	overview: string
 	vote_average: number
 	vote_count: number
@@ -134,7 +123,7 @@ export interface IModalContent {
 	modalTitle?: string
 	modalText?: string
 	modalClassName?: string
-	modalContent?: JSX.Element | null
+	modalContent?: ReactNode
 	alertInfo?: {
 		isAlert: boolean
 		type: 'success' | 'error'
@@ -164,9 +153,15 @@ export interface IUser {
 	favoriteGenres?: ITag[]
 }
 
-export interface IFullUserInfo {
-	friends: IFullUserInfo[] | { userId: string }[]
+// A user as stored in the database: friends are kept as { [friendId]: friendId }
+export interface IUserRecord {
 	info: IUser
+	friends?: Record<string, string>
+}
+
+export interface IFullUserInfo {
+	info: IUser
+	friends: IUserRecord[]
 	collection: IGeneralCollection | null
 }
 

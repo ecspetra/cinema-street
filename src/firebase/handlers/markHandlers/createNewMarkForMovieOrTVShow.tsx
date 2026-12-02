@@ -1,22 +1,26 @@
-import { IMark } from '../../../../interfaces'
-import { ref, set } from 'firebase/database'
-import { uuidv4 } from '@firebase/util'
+import { IMark, IMarkFromDB } from '../../../../interfaces'
+import { push, ref, set } from 'firebase/database'
 import { database } from '@/firebase/config'
+import { invalidateMarksCache } from '@/firebase/handlers/markHandlers/getMarkForMovieOrTVShow'
 
+// Saves a mark, replacing the user's previous mark for the same item
 export const createNewMarkForMovieOrTVShow = async (
 	markData: IMark,
-	userId: string
-) => {
-	const newMarkPath = `users/${userId}/collection/marks/${
-		markData.collectionType
-	}/${uuidv4()}`
-	const newMarkRef = ref(database, newMarkPath)
-
-	const newMarkData = {
+	userId: string,
+	previousMarkKey?: string
+): Promise<IMarkFromDB> => {
+	const marksPath = `users/${userId}/collection/marks/${markData.collectionType}`
+	const markRef = previousMarkKey
+		? ref(database, `${marksPath}/${previousMarkKey}`)
+		: push(ref(database, marksPath))
+	const data: IMark = {
 		markedItemId: markData.markedItemId,
 		markValue: markData.markValue,
 		collectionType: markData.collectionType,
 	}
 
-	await set(newMarkRef, newMarkData)
+	await set(markRef, data)
+	invalidateMarksCache()
+
+	return { key: markRef.key!, data }
 }

@@ -16,7 +16,7 @@ const EmptyList: FC<PropsType> = ({
 	className,
 }) => {
 	return (
-		<div className={classNames('mb-16', className)}>
+		<div className={classNames('section', className)}>
 			{title && <Title variant={variant}>{title}</Title>}
 			<p>{text}</p>
 		</div>

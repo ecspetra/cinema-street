@@ -1,98 +1,74 @@
+import { uuidv4 } from '@firebase/util'
 import AuthForm from '@/app/components/Auth/AuthForm'
 import Button from '@/app/components/UI/Button'
-import { uuidv4 } from '@firebase/util'
 import ProfileIconSmall from '@/components/Profile/ProfileInfo/ProfileIcon/ProfileIconSmall'
-import { IFullUserInfo, IModalContent, IUser } from '../../interfaces'
+import { IModalContent, IUser, IUserRecord } from '../../interfaces'
 
 type ShowModalFunction = (options: IModalContent) => void
 type CloseModalFunction = (modalId: string) => void
 
-export const openLoginModal = (showModal: ShowModalFunction): void => {
-	const modalId = uuidv4()
-	showModal({
-		id: modalId,
-		modalContent: <AuthForm />,
-	})
+const ERROR_TEXT = 'An error has occurred'
+
+export const openLoginModal = (showModal: ShowModalFunction) => {
+	showModal({ id: uuidv4(), modalContent: <AuthForm /> })
 }
 
 export const openFriendsModal = (
 	showModal: ShowModalFunction,
-	itemsList: IFullUserInfo[],
-	onRemove: (info: IUser, modalId: string) => void
+	friends: IUserRecord[],
+	onRemove?: (info: IUser, modalId: string) => void
 ) => {
 	const modalId = uuidv4()
+
 	showModal({
 		id: modalId,
 		modalTitle: 'Friends',
 		modalContent: (
-			<>
-				{itemsList.map(item => {
-					return (
-						<div
-							key={item.info.id}
-							className='flex justify-between items-center gap-4 w-full mb-4 last:mb-0'
-						>
-							<div className='flex justify-between items-center'>
-								<ProfileIconSmall
-									userId={item.info.id}
-									photoURL={item.info.photoURL}
-									isLinkToProfile
-								/>
-								<span className='font-semibold'>
-									{item.info.displayName}
-								</span>
-							</div>
+			<ul className='flex flex-col gap-4'>
+				{friends.map(({ info }) => (
+					<li
+						key={info.id}
+						className='flex justify-between items-center gap-4'
+					>
+						<span className='flex items-center min-w-0'>
+							<ProfileIconSmall
+								userId={info.id}
+								photoURL={info.photoURL}
+								isLinkToProfile
+							/>
+							<span className='font-semibold truncate'>
+								{info.displayName}
+							</span>
+						</span>
+						{onRemove && (
 							<Button
 								context='icon-text'
-								onClick={() => onRemove(item.info, modalId)}
+								onClick={() => onRemove(info, modalId)}
 							>
 								Remove
 							</Button>
-						</div>
-					)
-				})}
-			</>
+						)}
+					</li>
+				))}
+			</ul>
 		),
 	})
 }
 
-export const openRemoveFriendModal = (
+export const openConfirmationModal = (
 	showModal: ShowModalFunction,
 	onClose: CloseModalFunction,
-	onRemove: (itemId: string, modalId: string) => void,
-	itemName: string,
-	itemId: string
+	onConfirm: (modalId: string) => void,
+	question: string
 ) => {
 	const modalId = uuidv4()
-	showModal({
-		id: modalId,
-		modalTitle: `Are you sure you want to remove ${itemName} from your friends?`,
-		modalContent: (
-			<div className='flex justify-between items-center gap-4'>
-				<Button onClick={() => onRemove(itemId, modalId)}>
-					Confirm
-				</Button>
-				<Button context='filledDark' onClick={() => onClose(modalId)}>
-					Cancel
-				</Button>
-			</div>
-		),
-	})
-}
 
-export const openRemoveModal = (
-	showModal: ShowModalFunction,
-	onClose: CloseModalFunction,
-	onRemove: (modalId: string) => void,
-	itemName: string
-) => {
-	const modalId = uuidv4()
 	showModal({
 		id: modalId,
-		modalTitle: `Are you sure you want to remove ${itemName} from your collection?`,
+		modalTitle: question,
 		modalContent: (
-			<div className='flex justify-between items-center gap-4'>
-				<Button onClick={() => onRemove(modalId)}>Confirm</Button>
+			<div className='flex flex-col sm:flex-row gap-3'>
+				<Button onClick={() => onConfirm(modalId)}>Confirm</Button>
 				<Button context='filledDark' onClick={() => onClose(modalId)}>
 					Cancel
 				</Button>
@@ -105,28 +81,20 @@ export const showSuccessNotification = (
 	showModal: ShowModalFunction,
 	text: string
 ) => {
-	const modalId = uuidv4()
 	showModal({
-		id: modalId,
+		id: uuidv4(),
 		modalText: text,
-		alertInfo: {
-			isAlert: true,
-			type: 'success',
-		},
+		alertInfo: { isAlert: true, type: 'success' },
 	})
 }
 
 export const showErrorNotification = (
 	showModal: ShowModalFunction,
-	text: string
+	text: string = ERROR_TEXT
 ) => {
-	const modalId = uuidv4()
 	showModal({
-		id: modalId,
+		id: uuidv4(),
 		modalText: text,
-		alertInfo: {
-			isAlert: true,
-			type: 'error',
-		},
+		alertInfo: { isAlert: true, type: 'error' },
 	})
 }

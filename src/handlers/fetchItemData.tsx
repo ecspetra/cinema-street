@@ -5,29 +5,20 @@ export const fetchItemData = async (
 	collectionType:
 		| UserCollections.movie
 		| UserCollections.tv
-		| UserCollections.person
-		| UserCollections.reviews
-		| UserCollections.replies
-		| UserCollections.marks,
+		| UserCollections.person,
 	itemId: number | string,
-	queryParam: string
+	queryParam: string = ''
 ): Promise<any> => {
-	try {
-		const urlToFetch = URL_TO_FETCH_ITEM_DATA.replace(
-			'{collectionType}',
-			collectionType
-		)
-			.replace('{itemId}', itemId.toString())
-			.replace('{queryParam}', queryParam)
+	const urlToFetch = URL_TO_FETCH_ITEM_DATA.replace(
+		'{collectionType}',
+		collectionType
+	)
+		.replace('{itemId}', String(itemId))
+		.replace('{queryParam}', queryParam)
 
-		const response = await fetch(urlToFetch)
+	const response = await fetch(urlToFetch)
 
-		if (!response.ok) {
-			throw `Failed to fetch`
-		}
+	if (!response.ok) throw new Error('Failed to fetch')
 
-		return await response.json()
-	} catch (error) {
-		throw error
-	}
+	return response.json()
 }

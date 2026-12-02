@@ -1,68 +1,41 @@
-import {
-	DataSnapshot,
-	onChildChanged,
-	onChildRemoved,
-	ref,
-} from 'firebase/database'
-import { database } from '@/firebase/config'
 import { Dispatch, SetStateAction } from 'react'
+import { onChildChanged, onChildRemoved, ref } from 'firebase/database'
+import { database } from '@/firebase/config'
+import { UserCollections } from '@/constants/enum'
 import { IReviewItemCard } from '../../../../interfaces'
 
+// Removes and updates reviews on a collection page as their author edits them
 export const collectionReviewsListener = (
-	collectionId: string | number,
+	collectionOwnerId: string,
 	setItems: Dispatch<SetStateAction<IReviewItemCard[]>>
 ) => {
-	const tvShowReviewsCollectionPath = `users/${collectionId}/collection/reviews/tv`
-	const movieReviewsCollectionPath = `users/${collectionId}/collection/reviews/movie`
-	const tvShowReviewsCollectionRef = ref(
-		database,
-		tvShowReviewsCollectionPath
-	)
-	const movieReviewsCollectionRef = ref(database, movieReviewsCollectionPath)
-
-	const onReviewRemoved = (childSnapshot: DataSnapshot) => {
-		const removedItem = childSnapshot.val()
-		setItems(prevItems =>
-			prevItems.filter(item => item.id !== removedItem.id)
-		)
-	}
-
-	const onReviewChanged = (childSnapshot: DataSnapshot) => {
-		const updatedItem = childSnapshot.val()
-		setItems(prevItems => {
-			const updatedIndex = prevItems.findIndex(
-				item => item.id === updatedItem.id
+	const unsubscribes = [UserCollections.movie, UserCollections.tv].flatMap(
+		type => {
+			const reviewsRef = ref(
+				database,
+				`users/${collectionOwnerId}/collection/reviews/${type}`
 			)
-			if (updatedIndex !== -1) {
-				prevItems[updatedIndex] = updatedItem
-				return [...prevItems]
-			}
-			return prevItems
-		})
-	}
 
-	const unsubscribeTVShowReviewRemoved = onChildRemoved(
-		tvShowReviewsCollectionRef,
-		onReviewRemoved
-	)
-	const unsubscribeTVShowReviewChanged = onChildChanged(
-		tvShowReviewsCollectionRef,
-		onReviewChanged
-	)
-
-	const unsubscribeMovieReviewRemoved = onChildRemoved(
-		movieReviewsCollectionRef,
-		onReviewRemoved
-	)
-	const unsubscribeMovieReviewChanged = onChildChanged(
-		movieReviewsCollectionRef,
-		onReviewChanged
+			return [
+				onChildRemoved(reviewsRef, snapshot => {
+					const removedId = snapshot.val()?.id
+					setItems(prevItems =>
+						prevItems.filter(item => item.id !== removedId)
+					)
+				}),
+				onChildChanged(reviewsRef, snapshot => {
+					const updatedItem: IReviewItemCard = snapshot.val()
+					setItems(prevItems =>
+						prevItems.map(item =>
+							item.id === updatedItem.id
+								? { ...item, ...updatedItem }
+								: item
+						)
+					)
+				}),
+			]
+		}
 	)
 
-	return () => {
-		unsubscribeTVShowReviewRemoved()
-		unsubscribeTVShowReviewChanged()
-		unsubscribeMovieReviewRemoved()
-		unsubscribeMovieReviewChanged()
-	}
+	return () => unsubscribes.forEach(unsubscribe => unsubscribe())
 }

@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>CinemaStreet dusk redesign proposals</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--black:#000;--box:#1d1d1d;--deep:#111;--blue:#576cc5;--violet:#736bc1;--dusk:#251e40;--coral:#ff485a;--mute:#9d9aa8;--line:rgb(255 255 255/.15);--r:3px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#07060c;color:#fff;font:400 13px/1.7 Montserrat,sans-serif;color-scheme:dark;-webkit-font-smoothing:antialiased;padding:28px 0 96px}
+a{color:inherit;text-decoration:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+img{display:block;max-width:100%}
+::selection{background:var(--violet)}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.window{width:min(1040px,calc(100% - 32px));margin:0 auto;background:var(--black);box-shadow:0 30px 80px rgb(0 0 0/.6)}
+.concept[hidden]{display:none!important}
+.pad{padding-inline:44px}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;padding-block:18px}
+.logo{font-size:17px;font-weight:700}
+.logo::after{content:"";display:inline-block;width:13px;height:13px;margin-left:6px;border-radius:50%;background:linear-gradient(90deg,#fff 50%,var(--coral) 50%)}
+.nav ul{display:flex;gap:28px;list-style:none;font-size:12px}
+.nav a{opacity:.82}.nav a:hover,.nav a[aria-current]{opacity:1}
+.nav ul a[aria-current]{box-shadow:0 2px 0 var(--coral)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:36px;padding:8px 18px;border:1px solid rgb(255 255 255/.38);border-radius:var(--r);background:rgb(0 0 0/.2);font-size:12px;font-weight:500;transition:background .2s,border-color .2s}
+.btn:hover{background:rgb(255 255 255/.14);border-color:#fff}
+.btn.flat{background:var(--box);border-color:var(--box)}.btn.flat:hover{background:#2b2b2b}
+.btn.coral{background:var(--coral);border-color:var(--coral);color:#16050a;font-weight:600}
+.btn.coral:hover{background:#ff6b79;border-color:#ff6b79}
+.heart::before{content:"♥";font-family:Arial,sans-serif;color:var(--coral);font-size:14px;line-height:1}
+.heart[aria-pressed=true]{background:#fff;border-color:#fff;color:#16050a}
+.play::before{content:"";border-style:solid;border-width:5px 0 5px 8px;border-color:transparent transparent transparent currentColor}
+.stars{display:inline-block;position:relative;letter-spacing:2px;color:rgb(255 255 255/.25);font:13px/1.2 Arial,sans-serif;vertical-align:-1px}
+.stars::before{content:"★★★★★"}
+.stars span{position:absolute;inset:0 auto 0 0;overflow:hidden;white-space:nowrap;color:#fff}
+.facts{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;font-size:12px;font-weight:500}
+.facts>*+*{margin-left:12px;padding-left:12px;border-left:1px solid rgb(255 255 255/.3);line-height:1.2}
+.badge{display:inline-block;border:1px solid rgb(255 255 255/.5);border-radius:var(--r);padding:1px 7px;font-size:10px;font-weight:600}
+.search{background:rgb(0 0 0/.3);border:1px solid var(--line);border-radius:var(--r);padding:8px 14px;width:230px;max-width:100%;font-size:12px;caret-color:var(--coral)}
+.search:focus{outline:0;border-color:#fff}
+.search::placeholder{color:#b9b6c4}
+.cast{display:flex;gap:10px 26px;flex-wrap:wrap;list-style:none}
+.cast a{display:flex;align-items:center;gap:10px;font-size:12px}
+.cast a:hover{color:var(--coral)}
+.cast img{width:34px;height:34px;border-radius:50%;object-fit:cover;background:var(--box)}
+.stills{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stills button{border-radius:var(--r);overflow:hidden;background:var(--box)}
+.stills img{width:100%;aspect-ratio:16/9;object-fit:cover;transition:opacity .2s}
+.stills button:hover img{opacity:.75}
+.stills button[aria-pressed=true]{outline:2px solid var(--coral);outline-offset:-2px}
+.note{padding:24px 0;color:var(--mute)}
+.foot{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding-block:26px;color:var(--mute);font-size:11px}
+.foot .logo{color:#fff}
+
+/* ========== E: SCREEN WITH TABS ========== */
+.e-screen{position:relative;isolation:isolate;overflow:hidden;background:var(--dusk)}
+.e-screen>.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 18%;z-index:-2}
+.e-screen::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgb(87 108 197/.42) 0%,rgb(37 30 64/.28) 34%,rgb(37 30 64/.88) 66%,#000 100%)}
+.e-screen .nav{position:relative}
+.e-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;padding-top:190px}
+.e-head h1{font-size:clamp(28px,3.8vw,42px);font-weight:300;line-height:1.15;max-width:18ch;text-wrap:balance}
+.e-head .facts{margin-top:12px}
+.e-actions{display:flex;gap:8px;flex-wrap:wrap}
+.e-tabs{display:flex;gap:4px;margin-top:26px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.e-tabs button{flex:none;padding:11px 20px;font-size:12px;font-weight:500;color:#cfcbdc;border-radius:var(--r) var(--r) 0 0}
+.e-tabs button[aria-selected=true]{background:var(--box);color:#fff;box-shadow:inset 0 -2px 0 var(--coral)}
+.e-panel{min-height:152px;padding-block:20px 24px}
+.e-panel p.story{max-width:70ch;font-size:13px;color:#e4e2ea}
+.e-panel p.tag{font-size:17px;font-weight:300;margin-bottom:8px}
+.e-credits{display:flex;gap:6px 30px;flex-wrap:wrap;margin-top:14px;font-size:12px}
+.e-credits span{color:var(--mute);margin-left:6px}
+.e-strip{border-block:1px solid var(--line);padding-block:20px}
+.e-strip h2,.h{font-size:18px;font-weight:300}
+.e-reel{display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#3a3a3a transparent;margin-top:12px;padding:2px 2px 10px}
+.e-reel button{flex:0 0 184px;width:184px;min-width:0;text-align:left}
+.e-reel img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:var(--r);opacity:.5;background:var(--box);transition:opacity .2s}
+.e-reel button:hover img{opacity:.85}
+.e-reel button[aria-pressed=true] img{opacity:1;box-shadow:0 0 0 2px var(--coral)}
+.e-reel strong{display:block;margin-top:8px;font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tools{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.select{background:var(--box);border:1px solid var(--box);border-radius:var(--r);padding:8px 12px;font-size:12px}
+.e-cat{padding-block:32px 40px}
+.e-mosaic{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;grid-auto-flow:dense}
+.e-tile{position:relative;aspect-ratio:2/3;border-radius:var(--r);overflow:hidden;background:var(--box)}
+.e-tile:first-child{grid-column:span 2;grid-row:span 2;aspect-ratio:auto}
+.e-tile img{width:100%;height:100%;object-fit:cover}
+.e-tile>span{position:absolute;inset:auto 0 0 0;padding:34px 12px 12px;background:linear-gradient(0deg,rgb(0 0 0/.95),rgb(0 0 0/0));opacity:0;transition:opacity .25s}
+.e-tile:first-child>span,.e-tile:hover>span,.e-tile:focus-visible>span{opacity:1}
+.e-tile b{display:block;font-size:12px;font-weight:500;line-height:1.35}
+.e-tile .stars{font-size:11px;margin-top:4px}
+@media (hover:none){.e-tile>span{opacity:1}}
+
+/* ========== F: PANORAMAS ========== */
+.f-top{background:linear-gradient(180deg,#576cc5 0%,#3f3a7c 46%,#251e40 70%,#000 100%)}
+.f-title{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;padding-block:42px 30px}
+.f-title h1{font-size:clamp(32px,4.6vw,52px);font-weight:300;line-height:1.1}
+.f-modes{display:flex;gap:8px}
+.f-modes button[aria-pressed=true]{background:#fff;border-color:#fff;color:#16050a}
+.f-tools{border-top:1px solid rgb(255 255 255/.22);padding-block:16px 4px;margin-bottom:0}
+.f-bands{padding-block:18px 30px;display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.f-band{background:var(--deep);border-radius:var(--r);overflow:hidden}
+.f-bar{position:relative;display:block;width:100%;height:132px;text-align:left;isolation:isolate;overflow:hidden;transition:height .45s cubic-bezier(.16,1,.3,1)}
+.f-bar img{position:absolute;right:0;top:0;width:72%;height:100%;object-fit:cover;object-position:center 22%;z-index:-2}
+.f-bar::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,var(--deep) 28%,rgb(37 30 64/.82) 48%,rgb(87 108 197/.12) 100%)}
+.f-text{display:flex;flex-direction:column;justify-content:center;gap:10px;height:100%;padding:16px 26px;max-width:66%}
+.f-text strong{font-size:clamp(18px,2.4vw,27px);font-weight:300;line-height:1.2}
+.f-toggle{position:absolute;right:16px;top:50%;translate:0 -50%;width:34px;height:34px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.f-toggle::before,.f-toggle::after{content:"";position:absolute;width:13px;height:2px;background:var(--coral)}
+.f-toggle::after{rotate:90deg;transition:rotate .3s}
+.f-band.open .f-bar{height:300px}
+.f-band.open .f-toggle::after{rotate:0deg}
+.f-band.open .f-text{justify-content:flex-end;padding-bottom:26px}
+.f-more{display:none;padding:22px 26px 26px;border-top:2px solid var(--coral)}
+.f-band.open .f-more{display:block}
+.f-more p.story{max-width:76ch;color:#e4e2ea}
+.f-more .cast{margin-block:18px;padding-block:16px;border-block:1px solid var(--line)}
+.f-more .e-actions{margin-top:18px}
+.f-showmore{width:100%;margin-top:6px}
+.f-showmore[hidden]{display:none}
+
+.switch{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;gap:4px;padding:5px;background:var(--box);border:1px solid rgb(255 255 255/.3);border-radius:var(--r);box-shadow:0 12px 30px rgb(0 0 0/.7);white-space:nowrap}
+.switch button,.switch a{padding:8px 16px;border-radius:var(--r);font-size:12px;font-weight:600}
+.switch button[aria-selected=true]{background:#fff;color:#111}
+
+dialog{margin:auto;width:min(900px,94vw);border:0;border-radius:var(--r);background:#000;color:#fff;overflow:hidden}
+dialog::backdrop{background:rgb(10 8 22/.9)}
+dialog iframe,dialog img{display:block;width:100%;aspect-ratio:16/9;border:0;object-fit:cover}
+dialog p{padding:48px 24px;text-align:center}
+dialog button{display:block;margin-left:auto;padding:10px 16px;font-weight:600}
+
+/* E fills the whole screen */
+body:has(#e:not([hidden])){padding-top:0;background:#000}
+#e.window{width:100%;box-shadow:none}
+#e .pad{padding-inline:clamp(18px,4vw,72px)}
+#e .e-screen{min-height:min(92vh,1100px);display:flex;flex-direction:column;justify-content:space-between}
+#e .e-head{padding-top:clamp(150px,30vh,420px)}
+#e .e-head h1{font-size:clamp(28px,3.6vw,64px)}
+#e .stills{max-width:1200px}
+#e .e-reel button{flex-basis:clamp(184px,15vw,290px);width:clamp(184px,15vw,290px)}
+#e .e-mosaic{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}
+
+@media (max-width:860px){
+  body{padding-top:10px}
+  .window{width:calc(100% - 16px)}
+  .pad{padding-inline:18px}
+  .nav ul{order:3;width:100%;gap:18px;overflow-x:auto;scrollbar-width:none}.nav ul li{flex:none;padding-bottom:3px}
+  #e .e-head{padding-top:150px}
+  #e .e-screen{min-height:0}
+  .facts{gap:6px 14px}.facts>*+*{margin:0;padding:0;border:0}.facts>.badge+*,.facts>*+.badge{line-height:1.4}.facts>*+.badge{border:1px solid rgb(255 255 255/.5);padding:1px 7px}
+  .stills{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #e .e-mosaic{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .f-bar{height:150px}.f-bar img{width:100%}
+  .f-bar::before{background:linear-gradient(90deg,rgb(17 17 17/.94) 20%,rgb(37 30 64/.72) 70%,rgb(37 30 64/.35))}
+  .f-text{max-width:100%;padding:14px 64px 14px 16px}
+  .f-band.open .f-bar{height:260px}
+  .f-more{padding:18px 16px}
+  .switch a{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ========== E ========== -->
+<div id="e" class="concept window" role="tabpanel" aria-label="Concept E: Screen">
+  <main>
+    <section class="e-screen" id="e-screen">
+      <img class="bg" id="e-bg" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="">
+      <header class="nav pad">
+        <span class="logo">CinemaStreet</span>
+        <ul><li><a href="#e" aria-current="page">Home</a></li><li><a href="/movie">Movies</a></li><li><a href="/tv">TV shows</a></li><li><a href="/person">Persons</a></li><li><a href="/collection">Collection</a></li></ul>
+        <a class="btn" href="/auth">Sign in</a>
+      </header>
+      <div class="pad">
+        <div class="e-head" id="e-head" aria-live="polite"><h1>Loading films…</h1></div>
+        <div class="e-tabs" role="tablist" aria-label="Film information">
+          <button role="tab" data-tab="story" aria-selected="true">Storyline</button>
+          <button role="tab" data-tab="cast" aria-selected="false">Cast and crew</button>
+          <button role="tab" data-tab="stills" aria-selected="false">Stills</button>
+        </div>
+        <div class="e-panel" id="e-panel" role="tabpanel"></div>
+      </div>
+    </section>
+    <section class="e-strip pad"><h2>Now choosing</h2><div class="e-reel" id="e-reel"></div></section>
+    <section class="e-cat pad">
+      <div class="tools"><h2 class="h" data-title>Popular films</h2><div class="filters"><select class="select" data-genre aria-label="Genre"><option value="0">All genres</option></select><input class="search" type="search" data-search placeholder="Search by name" aria-label="Search by name"></div></div>
+      <div class="e-mosaic" id="e-mosaic"></div>
+    </section>
+  </main>
+  <footer class="foot pad"><span class="logo">CinemaStreet</span><span>Developed by Yuliia Tkachenko</span></footer>
+</div>
+
+<!-- ========== F ========== -->
+<div id="f" class="concept window" role="tabpanel" aria-label="Concept F: Panoramas" hidden>
+  <div class="f-top">
+    <header class="nav pad">
+      <span class="logo">CinemaStreet</span>
+      <ul><li><a href="#f" aria-current="page">Home</a></li><li><a href="/movie">Movies</a></li><li><a href="/tv">TV shows</a></li><li><a href="/person">Persons</a></li><li><a href="/collection">Collection</a></li></ul>
+      <a class="btn" href="/auth">Sign in</a>
+    </header>
+    <div class="pad">
+      <div class="f-title">
+        <h1 data-title>Popular films</h1>
+        <div class="f-modes" role="group" aria-label="Film list"><button class="btn" data-mode="popular" aria-pressed="true">Popular</button><button class="btn" data-mode="soon" aria-pressed="false">Coming soon</button></div>
+      </div>
+      <div class="tools f-tools"><div class="filters"><select class="select" data-genre aria-label="Genre"><option value="0">All genres</option></select></div><input class="search" type="search" data-search placeholder="Search by name" aria-label="Search by name"></div>
+    </div>
+  </div>
+  <main class="f-bands pad"><div id="f-bands" class="f-bands" style="padding:0"></div><button class="btn flat f-showmore" id="f-showmore" hidden>Show more films</button></main>
+  <footer class="foot pad"><span class="logo">CinemaStreet</span><span>Developed by Yuliia Tkachenko</span></footer>
+</div>
+
+<div class="switch" role="tablist" aria-label="Redesign concept">
+  <button role="tab" data-show="e" aria-selected="true">E · Screen</button>
+  <button role="tab" data-show="f" aria-selected="false">F · Panoramas</button>
+  <a href="boxed.html">C and D</a>
+  <a href="index.html">A and B</a>
+</div>
+
+<dialog id="viewer" aria-label="Media viewer"><button type="button">Close</button><div></div></dialog>
+
+<script>
+const KEY = ''
+const $ = (s, el = document) => el.querySelector(s)
+const $$ = (s, el = document) => [...el.querySelectorAll(s)]
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const api = async (path, params = '') => {
+  const r = await fetch(`https://api.themoviedb.org/3/${path}?api_key=${KEY}&language=en-US${params}`)
+  if (!r.ok) throw new Error(r.status)
+  return r.json()
+}
+const img = (p, size) => p ? `https://image.tmdb.org/t/p/${size}${p}` : '/favicon/android-chrome-512x512.png'
+const day = (d, o) => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-GB', o) : ''
+const year = m => (m.release_date || '').slice(0, 4)
+const dur = n => n ? `${Math.floor(n / 60)}h ${n % 60}min` : ''
+let genres = {}, popular = [], soon = [], found = null, mode = 'popular', genre = 0, query = '', limit = 6
+const names = (m, n = 2) => (m.genre_ids || []).slice(0, n).map(i => genres[i]).filter(Boolean).join(' / ')
+const stars = m => m.vote_count ? `<span class="stars" role="img" aria-label="Rated ${m.vote_average.toFixed(1)} out of 10"><span style="width:${m.vote_average * 10}%">★★★★★</span></span>` : '<span>Not rated yet</span>'
+const facts = (m, runtime) => `<div class="facts">${stars(m)}${m.vote_count ? `<span class="badge">TMDB ${m.vote_average.toFixed(1)}</span>` : ''}${[runtime, names(m, 3), day(m.release_date,{day:'numeric',month:'short',year:'numeric'})].filter(Boolean).map(v => `<span>${esc(v)}</span>`).join('')}</div>`
+
+const cache = new Map()
+const details = id => {
+  if (!cache.has(id)) cache.set(id, api(`movie/${id}`, '&append_to_response=credits,videos,images&include_image_language=en,null').catch(e => { cache.delete(id); throw e }))
+  return cache.get(id)
+}
+const saved = new Set()
+const actions = m => `<div class="e-actions"><button class="btn coral play" data-trailer="${m.id}">Watch trailer</button><button class="btn heart" data-save="${m.id}" aria-pressed="${saved.has(m.id)}">${saved.has(m.id) ? 'In collection' : 'Add to collection'}</button><a class="btn" href="/movie/${m.id}">Film page</a></div>`
+const castList = (d, n) => d.credits.cast.length ? `<ul class="cast">${d.credits.cast.slice(0, n).map(c => `<li><a href="/person/${c.id}"><img src="${img(c.profile_path,'w185')}" alt="">${esc(c.name)}</a></li>`).join('')}</ul>` : '<p class="note">The cast has not been announced yet.</p>'
+
+/* ---------- E ---------- */
+let current = null, tab = 'story', screenToken = 0
+function renderPanel(m, d) {
+  const el = $('#e-panel')
+  if (tab === 'story') el.innerHTML = `${d?.tagline ? `<p class="tag">${esc(d.tagline)}</p>` : ''}<p class="story">${esc(m.overview || 'No synopsis yet.')}</p>`
+  else if (!d) el.innerHTML = '<p class="note">Loading…</p>'
+  else if (tab === 'cast') {
+    const crew = job => d.credits.crew.filter(c => c.job === job).map(c => c.name).slice(0, 3).join(', ')
+    el.innerHTML = castList(d, 6) + `<div class="e-credits">${[['Director', crew('Director')], ['Screenplay', crew('Screenplay')], ['Music', crew('Original Music Composer')]].filter(r => r[1]).map(r => `<p>${r[0]}:<span>${esc(r[1])}</span></p>`).join('')}</div>`
+  } else {
+    const shots = d.images.backdrops.slice(0, 4)
+    el.innerHTML = shots.length ? `<div class="stills">${shots.map((s, i) => `<button data-still="${esc(s.file_path)}" aria-label="Show still ${i + 1}"><img src="${img(s.file_path,'w300')}" alt=""></button>`).join('')}</div>` : '<p class="note">No stills are available yet.</p>'
+  }
+}
+async function renderScreen(m) {
+  const mine = ++screenToken
+  current = {m, d: null}
+  $('#e-bg').src = img(m.backdrop_path || m.poster_path, innerWidth * devicePixelRatio > 1400 ? 'original' : 'w1280')
+  $('#e-head').innerHTML = `<div><h1>${esc(m.title)}</h1>${facts(m)}</div>${actions(m)}`
+  renderPanel(m)
+  $$('#e-reel button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.film === m.id))
+  try {
+    const d = await details(m.id)
+    if (mine !== screenToken) return
+    current.d = d
+    $('#e-head .facts').outerHTML = facts(m, dur(d.runtime))
+    renderPanel(m, d)
+  } catch {
+    if (mine === screenToken && tab !== 'story') $('#e-panel').innerHTML = '<p class="note">These details could not be loaded. Choose the film again to retry.</p>'
+  }
+}
+
+/* ---------- shared lists ---------- */
+const filtered = list => list.filter(m => !genre || (m.genre_ids || []).includes(genre))
+const none = '<p class="note" style="grid-column:1/-1">No films match. Pick another genre or change the search.</p>'
+const mosaicColumns = () => getComputedStyle($('#e-mosaic')).gridTemplateColumns.split(' ').length
+let columns = 0
+function renderMosaic() {
+  const films = filtered(found || popular)
+  columns = mosaicColumns()
+  // the first tile covers 4 cells, so n films occupy n + 3 cells
+  const rows = Math.max(2, Math.floor((films.length + 3) / columns))
+  $('#e-mosaic').innerHTML = films.slice(0, columns * rows - 3).map(m => `<a class="e-tile" href="/movie/${m.id}"><img loading="lazy" src="${img(m.poster_path,'w500')}" alt=""><span><b>${esc(m.title)}</b>${stars(m)}</span></a>`).join('') || none
+}
+let openId = null
+function renderBands() {
+  const list = filtered(found || (mode === 'soon' ? soon : popular)).filter(m => m.backdrop_path || m.poster_path)
+  if (!list.some(m => m.id === openId)) openId = list[0]?.id ?? null
+  $('#f-bands').innerHTML = list.slice(0, limit).map(m => `<article class="f-band" data-band="${m.id}">
+      <button class="f-bar" data-open="${m.id}" aria-expanded="false"><img loading="lazy" src="${img(m.backdrop_path || m.poster_path,'w1280')}" alt=""><span class="f-text"><strong>${esc(m.title)}</strong>${facts(m)}</span><span class="f-toggle" aria-hidden="true"></span></button>
+      <div class="f-more"></div></article>`).join('') || none
+  $('#f-showmore').hidden = list.length <= limit
+  if (openId) openBand(openId)
+}
+async function openBand(id) {
+  openId = id
+  $$('.f-band').forEach(b => {
+    const on = +b.dataset.band === id
+    b.classList.toggle('open', on)
+    $('.f-bar', b).setAttribute('aria-expanded', on)
+  })
+  const box = $(`[data-band="${id}"] .f-more`)
+  const m = [...(found || []), ...popular, ...soon].find(x => x.id === id)
+  if (!box || !m) return
+  const base = `<p class="story">${esc(m.overview || 'No synopsis yet.')}</p>`
+  box.innerHTML = base + actions(m)
+  try {
+    const d = await details(id)
+    if (!box.isConnected) return
+    const shots = d.images.backdrops.slice(1, 5)
+    box.innerHTML = base + castList(d, 5) + (shots.length ? `<div class="stills">${shots.map((s, i) => `<button data-still="${esc(s.file_path)}" aria-label="Show still ${i + 1}"><img src="${img(s.file_path,'w300')}" alt=""></button>`).join('')}</div>` : '') + actions(m)
+  } catch {}
+}
+function renderTitles() {
+  const base = query ? `Results for “${query}”` : null
+  $$('#e [data-title]').forEach(h => h.textContent = base || 'Popular films')
+  $$('#f [data-title]').forEach(h => h.textContent = base || (mode === 'soon' ? 'Coming soon' : 'Popular films'))
+}
+addEventListener('resize', () => { if (!$('#e').hidden && popular.length && mosaicColumns() !== columns) renderMosaic() })
+const refresh = () => { renderTitles(); renderMosaic(); renderBands() }
+
+$$('[data-genre]').forEach(s => s.onchange = () => {
+  genre = +s.value; limit = 6
+  $$('[data-genre]').forEach(x => x.value = s.value)
+  refresh()
+})
+let timer, token = 0
+$$('[data-search]').forEach(input => input.addEventListener('input', () => {
+  clearTimeout(timer)
+  const q = input.value.trim(), mine = ++token
+  $$('[data-search]').forEach(x => { if (x !== input) x.value = input.value })
+  timer = setTimeout(async () => {
+    try {
+      const films = q ? (await api('search/movie', `&query=${encodeURIComponent(q)}`)).results : null
+      if (mine !== token) return
+      query = q; found = films; limit = 6
+      refresh()
+    } catch {
+      if (mine === token) ['#e-mosaic', '#f-bands'].forEach(s => $(s).innerHTML = '<p class="note">Search failed. Check your connection and try again.</p>')
+    }
+  }, 400)
+}))
+$('#f-showmore').onclick = () => { limit += 6; renderBands() }
+
+/* viewer: trailer or still */
+const dlg = $('#viewer')
+async function playTrailer(id) {
+  const box = $('div', dlg)
+  box.innerHTML = '<p>Loading trailer…</p>'
+  dlg.showModal()
+  try {
+    const v = (await details(+id)).videos.results.find(v => v.site === 'YouTube' && (v.type === 'Trailer' || v.type === 'Teaser'))
+    if (!dlg.open) return
+    box.innerHTML = v
+      ? `<iframe src="https://www.youtube.com/embed/${encodeURIComponent(v.key)}?autoplay=1&rel=0" allow="autoplay; encrypted-media; fullscreen" title="Trailer"></iframe>`
+      : '<p>No trailer is available for this film yet.</p>'
+  } catch { box.innerHTML = '<p>The trailer could not be loaded. Close this window and try again.</p>' }
+}
+$('button', dlg).onclick = () => dlg.close()
+dlg.addEventListener('close', () => $('div', dlg).innerHTML = '')
+
+document.addEventListener('click', e => {
+  const hit = s => e.target.closest(s)
+  let t
+  if ((t = hit('[data-trailer]'))) playTrailer(t.dataset.trailer)
+  else if ((t = hit('[data-still]'))) { $('div', dlg).innerHTML = `<img src="${img(t.dataset.still,'w1280')}" alt="Film still">`; dlg.showModal() }
+  else if ((t = hit('[data-film]'))) { const m = popular.find(x => x.id === +t.dataset.film); if (m) renderScreen(m) }
+  else if ((t = hit('[data-open]'))) openBand(+t.dataset.open)
+  else if ((t = hit('[data-tab]'))) {
+    tab = t.dataset.tab
+    $$('[data-tab]').forEach(b => b.setAttribute('aria-selected', b === t))
+    if (current) renderPanel(current.m, current.d)
+  } else if ((t = hit('[data-mode]'))) {
+    mode = t.dataset.mode; found = null; query = ''; limit = 6
+    $$('[data-search]').forEach(x => x.value = '')
+    $$('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b === t))
+    refresh()
+  } else if ((t = hit('[data-save]'))) {
+    const id = +t.dataset.save
+    saved.has(id) ? saved.delete(id) : saved.add(id)
+    $$(`[data-save="${id}"]`).forEach(b => { b.setAttribute('aria-pressed', saved.has(id)); b.textContent = saved.has(id) ? 'In collection' : 'Add to collection' })
+  }
+})
+
+/* switcher */
+function show(name) {
+  name = name === 'f' ? 'f' : 'e'
+  $$('.concept').forEach(c => c.hidden = c.id !== name)
+  $$('[data-show]').forEach(b => b.setAttribute('aria-selected', b.dataset.show === name))
+  if (name === 'e' && typeof popular !== 'undefined' && popular.length) renderMosaic()
+}
+$$('[data-show]').forEach(b => b.onclick = () => {
+  history.replaceState(null, '', '?concept=' + b.dataset.show)
+  show(b.dataset.show)
+  scrollTo(0, 0)
+})
+show(new URLSearchParams(location.search).get('concept'))
+
+;(async () => {
+  try {
+    const iso = d => d.toISOString().slice(0, 10)
+    const from = iso(new Date()), to = iso(new Date(Date.now() + 120 * 864e5))
+    const [g, pop, future] = await Promise.all([
+      api('genre/movie/list'),
+      api('discover/movie', '&sort_by=popularity.desc'),
+      api('discover/movie', `&sort_by=popularity.desc&primary_release_date.gte=${from}&primary_release_date.lte=${to}`),
+    ])
+    g.genres.forEach(x => genres[x.id] = x.name)
+    $$('[data-genre]').forEach(s => s.insertAdjacentHTML('beforeend', g.genres.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')))
+    popular = pop.results
+    soon = future.results.filter(m => m.release_date >= from).sort((x, y) => x.release_date.localeCompare(y.release_date))
+    const reel = popular.filter(m => m.backdrop_path && m.overview).slice(0, 10)
+    $('#e-reel').innerHTML = reel.map(m => `<button data-film="${m.id}" aria-pressed="false"><img loading="lazy" src="${img(m.backdrop_path,'w300')}" alt=""><strong>${esc(m.title)}</strong></button>`).join('')
+    if (reel[0]) renderScreen(reel[0])
+    refresh()
+  } catch (error) {
+    console.error(error)
+    const msg = 'Film data could not be loaded from TMDB. Check your connection and reload.'
+    $('#e-head').innerHTML = `<p class="note">${msg}</p>`
+    $('#f-bands').innerHTML = `<p class="note">${msg}</p>`
+  }
+})()
+</script>
+</body>
+</html>

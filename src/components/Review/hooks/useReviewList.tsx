@@ -1,144 +1,62 @@
-import { useAuth } from '@/context/AuthProvider'
 import { useEffect, useState } from 'react'
-import { IReviewItemCard } from '../../../../interfaces'
-import { UserCollections } from '@/constants/enum'
+import { useAuth } from '@/context/AuthProvider'
 import { movieOrTVShowReviewsListener } from '@/firebase/handlers/reviewAndReplyHandlers/movieOrTVShowReviewsListener'
 import { collectionRepliesListener } from '@/firebase/handlers/userCollectionHandlers/collectionRepliesListener'
 import { collectionReviewsListener } from '@/firebase/handlers/userCollectionHandlers/collectionReviewsListener'
+import { UserCollections } from '@/constants/enum'
+import { IReviewItemCard } from '../../../../interfaces'
 
-type CollectionInfo = {
-	collectionType?: UserCollections.movie | UserCollections.tv
-	isCollectionList: boolean
-	reviewedItemId?: number
-	collectionOwnerId?: string
-}
+type ListSource =
+	| {
+			isCollectionList: false
+			reviewedItemId?: number
+			collectionType?: UserCollections.movie | UserCollections.tv
+	  }
+	| { isCollectionList: true; collectionOwnerId?: string }
 
-const useReviewList = (
-	reviews: IReviewItemCard[],
-	collectionInfo: CollectionInfo,
-	scrollToTop: () => void
-) => {
+// Reviews of a movie or TV show, or of a user's collection, kept in sync with
+// the database. Reviews written on the site come before those from TMDB.
+const useReviewList = (reviews: IReviewItemCard[], source: ListSource) => {
 	const { userId } = useAuth()
-	const initialItemsLength = 3
-	const [maxReviewsLength, setMaxReviewsLength] =
-		useState<number>(initialItemsLength)
-	const [itemsToShow, setItemsToShow] = useState<IReviewItemCard[]>(reviews)
-	const [itemsFromStorage, setitemsFromStorage] = useState<IReviewItemCard[]>(
-		[]
-	)
-	const [defaultItems, setDefaultItems] = useState<IReviewItemCard[]>([])
-	const isMoreDataAvailable =
-		maxReviewsLength <
-		itemsToShow.filter(item => item.id !== undefined).length
-	const isShowMoreButton = itemsToShow.length > initialItemsLength
-	const buttonText = isMoreDataAvailable ? 'Show more' : 'Show less'
-	const {
-		collectionType,
-		isCollectionList,
-		reviewedItemId,
-		collectionOwnerId,
-	} = collectionInfo
-
-	const handleItemsToShowLength = () => {
-		if (!isMoreDataAvailable) scrollToTop()
-
-		const newMaxReviewsLength = isMoreDataAvailable
-			? Math.min(
-					maxReviewsLength + initialItemsLength,
-					itemsToShow.length
-			  )
-			: initialItemsLength
-
-		if (isMoreDataAvailable) {
-			setMaxReviewsLength(newMaxReviewsLength)
-		} else {
-			setTimeout(() => {
-				setMaxReviewsLength(newMaxReviewsLength)
-			}, 600)
-		}
-	}
-
-	const defineReviewSrc = () => {
-		const itemsFromStorage: IReviewItemCard[] = []
-		const defaultItems: IReviewItemCard[] = []
-
-		reviews.forEach(item => {
-			if (item.authorId) {
-				itemsFromStorage.push(item)
-			} else {
-				defaultItems.push(item)
-			}
-		})
-
-		setitemsFromStorage(itemsFromStorage)
-		setDefaultItems(defaultItems)
-	}
+	const [items, setItems] = useState<IReviewItemCard[]>(reviews)
+	const reviewedItemId = source.isCollectionList ? undefined : source.reviewedItemId
+	const collectionType = source.isCollectionList ? undefined : source.collectionType
+	const collectionOwnerId = source.isCollectionList
+		? source.collectionOwnerId || userId
+		: undefined
 
 	useEffect(() => {
-		defineReviewSrc()
+		setItems([
+			...reviews.filter(item => item.authorId),
+			...reviews.filter(item => !item.authorId),
+		])
 	}, [reviews])
 
 	useEffect(() => {
-		const newItemsToShow = [...itemsFromStorage, ...defaultItems]
-		setItemsToShow(newItemsToShow)
-	}, [itemsFromStorage, defaultItems])
+		if (reviewedItemId === undefined || !collectionType) return
+
+		return movieOrTVShowReviewsListener(reviewedItemId, collectionType, setItems)
+	}, [reviewedItemId, collectionType])
 
 	useEffect(() => {
-		if (userId) {
-			if (isCollectionList) {
-				const collectionId = collectionOwnerId || userId
+		if (!collectionOwnerId) return
 
-				const unsubscribe = collectionReviewsListener(
-					collectionId!,
-					setItemsToShow
-				)
+		const unsubscribeReviews = collectionReviewsListener(
+			collectionOwnerId,
+			setItems
+		)
+		const unsubscribeReplies = collectionRepliesListener(
+			collectionOwnerId,
+			setItems
+		)
 
-				return () => {
-					unsubscribe()
-				}
-			} else {
-				const collectionId = isCollectionList ? userId : reviewedItemId
-				const reviewListConfig = {
-					oldItems: itemsFromStorage,
-					setItems: setitemsFromStorage,
-					reviewedItemCollectionType: collectionType,
-				}
-
-				const unsubscribe = movieOrTVShowReviewsListener(
-					collectionId!,
-					reviewListConfig
-				)
-
-				return () => {
-					unsubscribe()
-				}
-			}
+		return () => {
+			unsubscribeReviews()
+			unsubscribeReplies()
 		}
-	}, [itemsFromStorage, userId])
+	}, [collectionOwnerId])
 
-	useEffect(() => {
-		if (userId) {
-			if (isCollectionList) {
-				const unsubscribe = collectionRepliesListener(
-					userId,
-					collectionOwnerId!,
-					setItemsToShow
-				)
-
-				return () => {
-					unsubscribe()
-				}
-			}
-		}
-	}, [userId])
-
-	return {
-		itemsToShow,
-		isShowMoreButton,
-		buttonText,
-		maxReviewsLength,
-		handleItemsToShowLength,
-	}
+	return items.filter(item => item.id !== undefined)
 }
 
 export default useReviewList

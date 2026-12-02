@@ -1,21 +1,22 @@
 import { FC } from 'react'
-import { IReviewItemCard } from '../../../../interfaces'
 import Title from '@/app/components/UI/Title/Title'
 import Button from '@/app/components/UI/Button'
-import ReviewCard from '@/components/Review/ReviewList/ReviewCard'
 import EmptyList from '@/components/List/EmptyList'
-import useScrollToTop from '@/hooks/useScrollToTop'
-import classNames from 'classnames'
-import { UserCollections } from '@/constants/enum'
+import ReviewCard from '@/components/Review/ReviewList/ReviewCard'
 import useReviewList from '@/components/Review/hooks/useReviewList'
+import usePagedItems from '@/components/Review/hooks/usePagedItems'
+import useScrollToTop from '@/hooks/useScrollToTop'
+import { UserCollections } from '@/constants/enum'
+import { IReviewItemCard } from '../../../../interfaces'
 
 type PropsType = {
 	reviews: IReviewItemCard[]
+	// Movie or TV show page
 	collectionType?: UserCollections.movie | UserCollections.tv
 	reviewedItemId?: number
+	// Collection or profile page
 	isCollectionList?: boolean
 	collectionOwnerId?: string
-	className?: string
 }
 
 const ReviewList: FC<PropsType> = ({
@@ -24,69 +25,61 @@ const ReviewList: FC<PropsType> = ({
 	reviewedItemId,
 	isCollectionList = false,
 	collectionOwnerId,
-	className,
 }) => {
+	const items = useReviewList(
+		reviews,
+		isCollectionList
+			? { isCollectionList, collectionOwnerId }
+			: { isCollectionList, reviewedItemId, collectionType }
+	)
+	const { visibleItems, isShowMoreButton, buttonText, toggleVisibleItems, isCollapsing } =
+		usePagedItems(items, 3)
 	const { listRef, scrollToTop } = useScrollToTop(100)
 
-	const collectionInfo = {
-		collectionType,
-		isCollectionList,
-		reviewedItemId,
-		collectionOwnerId,
-	}
-	const {
-		itemsToShow,
-		isShowMoreButton,
-		buttonText,
-		maxReviewsLength,
-		handleItemsToShowLength,
-	} = useReviewList(reviews, collectionInfo, scrollToTop)
-
-	if (!itemsToShow.length) {
+	if (!items.length) {
 		return (
 			<EmptyList
 				title='Reviews'
 				text={
 					isCollectionList
 						? 'Please write a review before you can see it here'
-						: undefined
-				}
-				className={
-					isCollectionList
-						? 'border border-gray-500 !mb-4 -my-12 p-4 last:mb-0'
-						: undefined
+						: 'No reviews yet'
 				}
 			/>
 		)
 	}
 
 	return (
-		<div ref={listRef} className={classNames('mb-16', className)}>
+		<section ref={listRef} className='section'>
 			<Title>Reviews</Title>
-			<div>
-				{itemsToShow.slice(0, maxReviewsLength).map(item => (
+			<div className='flex flex-col gap-4'>
+				{visibleItems.map(item => (
 					<ReviewCard
 						key={item.id}
 						review={item}
 						collectionType={
-							collectionType! ?? item.reviewedItemCollectionType!
+							collectionType ??
+							item.reviewedItemCollectionType ??
+							UserCollections.movie
 						}
-						defaultCardReviewedId={reviewedItemId}
-						isLinkToMovie={isCollectionList}
-						isCollectionItem={isCollectionList}
+						defaultReviewedItemId={reviewedItemId}
+						isShowReviewedItem={isCollectionList}
 					/>
 				))}
 				{isShowMoreButton && (
 					<Button
 						className='mx-auto'
 						context='empty'
-						onClick={handleItemsToShowLength}
+						onClick={() => {
+							if (isCollapsing) scrollToTop()
+							toggleVisibleItems()
+						}}
 					>
 						{buttonText}
 					</Button>
 				)}
 			</div>
-		</div>
+		</section>
 	)
 }
 

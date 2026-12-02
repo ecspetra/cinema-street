@@ -1,33 +1,40 @@
 import { FC } from 'react'
-import Image from '../../../components/Images/Image'
+import moment from 'moment'
+import {
+	faBolt,
+	faCalendarCheck,
+	faFlag,
+} from '@fortawesome/free-solid-svg-icons'
+import CollectionButton from '@/app/components/UI/Button/CollectionButton'
 import defaultMovieImage from '@/app/assets/images/default-movie-image.svg'
+import ImagesList from '@/components/Images/ImagesList'
+import Mark from '@/components/Mark'
+import ReviewList from '@/components/Review/ReviewList'
+import NewReviewForm from '@/components/Review/Form/NewReviewForm'
+import TVSeasonsList from '@/components/Movie/MovieOrTVShowBasicInfo/TVSeasonList'
+import TagList from '@/components/Tag/TagList'
+import DetailsList, {
+	formatDetailsDate,
+	formatDetailsNames,
+	IDetailsItem,
+} from '@/components/Details/DetailsList'
+import Screen from '@/components/Screen'
+import ScreenFacts from '@/components/Screen/ScreenFacts'
+import TrailerButton from '@/components/TrailerButton'
+import { useCollectionButton } from '@/hooks/useCollectionButton'
+import { UserCollections } from '@/constants/enum'
+import { CARD_IMAGE_SRC, ORIGINAL_IMAGE_SRC } from '@/constants/images'
 import {
 	IBackdrop,
-	IDetailsItem,
 	IMovieOrTVShowBasicInfo,
 	IReviewItemCard,
 } from '../../../../interfaces'
-import ImagesList from '../../../components/Images/ImagesList'
-import Rating from '../../../components/Rating'
-import Mark from '../../../components/Mark'
-import ReviewList from '../../Review/ReviewList'
-import NewReviewForm from '../../Review/Form/NewReviewForm'
-import Title from '../../../app/components/UI/Title/Title'
-import { useAuth } from '@/context/AuthProvider'
-import CollectionButton from '../../../app/components/UI/Button/CollectionButton'
-import { useCollectionButton } from '@/hooks/useCollectionButton'
-import ReactPlayer from 'react-player'
-import TVSeasonsList from '@/components/Movie/MovieOrTVShowBasicInfo/TVSeasonList'
-import TagList from '@/components/Tag/TagList'
-import DetailsList from '@/components/Details/DetailsList'
-import { UserCollections } from '@/constants/enum'
-import { CARD_IMAGE_SRC } from '@/constants/images'
 
 type PropsType = {
 	basicInfo: IMovieOrTVShowBasicInfo
 	images: IBackdrop[]
 	reviews: IReviewItemCard[]
-	video: string
+	videoKey: string
 	collectionType: UserCollections.movie | UserCollections.tv
 }
 
@@ -35,11 +42,9 @@ const MovieOrTVShowBasicInfo: FC<PropsType> = ({
 	basicInfo,
 	images,
 	reviews,
-	video,
+	videoKey,
 	collectionType,
 }) => {
-	const { userId } = useAuth()
-
 	const {
 		title,
 		name,
@@ -48,6 +53,7 @@ const MovieOrTVShowBasicInfo: FC<PropsType> = ({
 		overview,
 		production_companies,
 		tagline,
+		backdrop_path,
 		poster_path,
 		production_countries,
 		release_date,
@@ -56,106 +62,113 @@ const MovieOrTVShowBasicInfo: FC<PropsType> = ({
 		vote_average,
 		seasons,
 	} = basicInfo
-
+	const { isLoadingCollection, isCollectionItem, onToggle } =
+		useCollectionButton(basicInfo, collectionType)
 	const isTVShowItem = collectionType === UserCollections.tv
+	const itemTitle = title ?? name
+	const releaseDate = isTVShowItem ? first_air_date : release_date
+	const backdropPath = backdrop_path || images[0]?.file_path
 
 	const details: IDetailsItem[] = [
-		isTVShowItem
-			? first_air_date && {
-					type: 'first_air_date',
-					title: 'First air date:',
-					text: first_air_date,
-			  }
-			: {
-					type: 'release_date',
-					title: 'Release date:',
-					text: release_date,
-			  },
 		{
-			type: 'production_countries',
+			icon: faCalendarCheck,
+			title: isTVShowItem ? 'First air date:' : 'Release date:',
+			text: formatDetailsDate(releaseDate),
+		},
+		{
+			icon: faFlag,
 			title: 'Production countries:',
-			text: production_countries,
+			text: formatDetailsNames(production_countries),
 		},
 		{
-			type: 'production_companies',
+			icon: faBolt,
 			title: 'Production companies:',
-			text: production_companies,
+			text: formatDetailsNames(production_companies),
 		},
-	].filter(Boolean) as IDetailsItem[]
+	]
 
-	const {
-		isLoadingCollection,
-		isCollectionItem,
-		handleSetCollectionItem,
-		openConfirmationPopup,
-	} = useCollectionButton(basicInfo, collectionType)
-
-	const imageFullSrc = poster_path
-		? CARD_IMAGE_SRC.replace('{imageSrc}', poster_path)
-		: ''
+	const tabs = [
+		{
+			id: 'storyline',
+			label: 'Storyline',
+			content: (
+				<>
+					{tagline && <p className='text-xl font-light mb-2'>{tagline}</p>}
+					<p className='max-w-[75ch] mb-5 text-white/90'>
+						{overview || 'No synopsis yet.'}
+					</p>
+					<Mark markedItemId={id} collectionType={collectionType} />
+				</>
+			),
+		},
+		{
+			id: 'details',
+			label: 'Details',
+			content: (
+				<>
+					<TagList tags={genres} className='mb-4' />
+					<DetailsList itemsList={details} className='!mb-0' />
+				</>
+			),
+		},
+	]
 
 	return (
-		<div className='flex gap-7 py-7 mb-16 flex-wrap md:flex-nowrap'>
-			<div className='w-full max-w-[240px] md:max-w-[340px] mx-auto mt-24 md:mt-0'>
-				<div className='sticky top-28'>
-					<Image
-						src={imageFullSrc}
-						defaultImage={defaultMovieImage}
+		<>
+			<Screen
+				backdropSrc={
+					backdropPath
+						? ORIGINAL_IMAGE_SRC.replace('{imageSrc}', backdropPath)
+						: ''
+				}
+				title={itemTitle}
+				posterSrc={
+					poster_path
+						? CARD_IMAGE_SRC.replace('{imageSrc}', poster_path)
+						: defaultMovieImage.src
+				}
+				posterAlt={`Poster of ${itemTitle}`}
+				facts={
+					<ScreenFacts
+						rating={vote_average}
+						voteCount={vote_count}
+						items={[
+							genres
+								?.slice(0, 3)
+								.map(genre => genre.name)
+								.join(' / '),
+							releaseDate && moment(releaseDate).format('D MMM YYYY'),
+						]}
 					/>
-				</div>
-			</div>
-			<div className='w-full'>
-				<Title className='text-3xl md:text-7xl after:hidden pb-0'>
-					{title ? title : name}
-				</Title>
-				{tagline && (
-					<Title variant='h2' className='text-gray-400'>
-						{tagline}
-					</Title>
-				)}
-				<TagList tags={genres} className='mb-5' />
-				<DetailsList itemsList={details} />
-				<Rating rating={vote_average} voteCount={vote_count} />
-				<Mark markedItemId={id} collectionType={collectionType} />
-				<p className='mb-6'>{overview}</p>
-				<CollectionButton
-					className='mb-12'
-					isLoadingCollection={isLoadingCollection}
-					isCollectionItem={isCollectionItem}
-					onClick={
-						isCollectionItem
-							? openConfirmationPopup
-							: handleSetCollectionItem
-					}
-				/>
-				{isTVShowItem && <TVSeasonsList seasonsList={seasons || []} />}
-				<ImagesList images={images} />
+				}
+				actions={
+					<>
+						{videoKey && <TrailerButton videoKey={videoKey} />}
+						<CollectionButton
+							className='!w-auto'
+							isLoadingCollection={isLoadingCollection}
+							isCollectionItem={isCollectionItem}
+							onClick={onToggle}
+						/>
+					</>
+				}
+				tabs={tabs}
+			/>
+			{isTVShowItem && <TVSeasonsList seasonsList={seasons ?? []} />}
+			<ImagesList images={images} />
+			<div className='max-w-4xl w-full mb-16 mx-auto'>
 				<ReviewList
 					reviewedItemId={id}
 					collectionType={collectionType}
 					reviews={reviews}
 				/>
 				<NewReviewForm
+					key={id}
 					reviewedItemId={id}
-					userId={userId}
 					reviewedItemCollectionType={collectionType}
 				/>
-				{video && (
-					<div className='mt-16'>
-						<Title>Trailer</Title>
-						<ReactPlayer
-							url={`https://www.youtube.com/watch?v=${video}`}
-							controls={true}
-							width={'100%'}
-							height={'auto'}
-							style={{
-								aspectRatio: '16/9',
-							}}
-						/>
-					</div>
-				)}
 			</div>
-		</div>
+		</>
 	)
 }
 

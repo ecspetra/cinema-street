@@ -1,34 +1,20 @@
 import { IReviewItemCard } from '../../../../interfaces'
-import { UserCollections } from '@/constants/enum'
-import { ref, set } from 'firebase/database'
+import { ref, update } from 'firebase/database'
 import { database } from '@/firebase/config'
+import {
+	getItemReviewsPath,
+	getUserReviewsPath,
+	IReviewLocation,
+} from '@/firebase/handlers/reviewAndReplyHandlers/reviewPaths'
 
 export const createReviewOrReply = async (
 	userId: string,
-	itemConfig: {
-		newItem: IReviewItemCard
-		reviewedItemId: number
-		collectionType: UserCollections.reviews | UserCollections.replies
-		reviewedItemCollectionType: UserCollections.movie | UserCollections.tv
-	}
+	itemConfig: IReviewLocation & { newItem: IReviewItemCard }
 ) => {
-	const {
-		newItem,
-		reviewedItemId,
-		collectionType,
-		reviewedItemCollectionType,
-	} = itemConfig
-	const collectionPathForReviewOrReply = `users/${userId}/collection/${collectionType}/${reviewedItemCollectionType}/${newItem.id}`
-	const generalCollectionPathForReviewOrReply = `${reviewedItemCollectionType}/${reviewedItemId}/${collectionType}/${newItem.id}`
-	const collectionRefForReviewOrReply = ref(
-		database,
-		collectionPathForReviewOrReply
-	)
-	const generalCollectionRefForReviewOrReply = ref(
-		database,
-		generalCollectionPathForReviewOrReply
-	)
+	const { newItem, ...location } = itemConfig
 
-	await set(collectionRefForReviewOrReply, newItem)
-	await set(generalCollectionRefForReviewOrReply, newItem)
+	await update(ref(database), {
+		[`${getUserReviewsPath(userId, location)}/${newItem.id}`]: newItem,
+		[`${getItemReviewsPath(location)}/${newItem.id}`]: newItem,
+	})
 }

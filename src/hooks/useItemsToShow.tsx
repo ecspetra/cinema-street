@@ -1,46 +1,36 @@
 import { useEffect, useState } from 'react'
-import { IBackdrop, IItemCard, IMark, ITVSeasonCard } from '../../interfaces'
 import useScrollToTop from '@/hooks/useScrollToTop'
 
-type ItemsType = IBackdrop[] | ITVSeasonCard[] | IMark[] | IItemCard[]
+// Time for the smooth scroll back to the list before it collapses
+const COLLAPSE_DELAY_MS = 600
 
-const useItemsToShow = (
-	initialItems: ItemsType,
+// Shows the first few items of a list with a button to show all of them
+const useItemsToShow = <T,>(
+	items: T[],
 	initialItemsLength: number,
-	scrollHeight: number = 100
+	scrollOffset: number = 100
 ) => {
-	const [itemsToShow, setItemsToShow] = useState<ItemsType>([])
-	const { listRef, scrollToTop } = useScrollToTop(scrollHeight)
-	const isAllDataVisible = itemsToShow.length > initialItemsLength
-	const isShowMoreButton = initialItems.length > initialItemsLength
-	const buttonText = isAllDataVisible ? 'Show less' : 'Show all'
+	const [isExpanded, setIsExpanded] = useState<boolean>(false)
+	const { listRef, scrollToTop } = useScrollToTop(scrollOffset)
 
-	const getItemsToShow = () => {
-		if (isAllDataVisible) scrollToTop()
+	// A new list starts collapsed
+	useEffect(() => setIsExpanded(false), [items])
 
-		const newItems = isAllDataVisible
-			? initialItems.slice(0, initialItemsLength)
-			: initialItems
-
-		if (isAllDataVisible) {
-			setTimeout(() => {
-				setItemsToShow(newItems)
-			}, 600)
-		} else {
-			setItemsToShow(newItems)
+	const toggleItemsToShow = () => {
+		if (!isExpanded) {
+			setIsExpanded(true)
+			return
 		}
+
+		scrollToTop()
+		setTimeout(() => setIsExpanded(false), COLLAPSE_DELAY_MS)
 	}
 
-	useEffect(() => {
-		const updatedItems = initialItems.slice(0, initialItemsLength)
-		setItemsToShow(updatedItems)
-	}, [initialItems])
-
 	return {
-		itemsToShow,
-		getItemsToShow,
-		isShowMoreButton,
-		buttonText,
+		itemsToShow: isExpanded ? items : items.slice(0, initialItemsLength),
+		toggleItemsToShow,
+		isShowMoreButton: items.length > initialItemsLength,
+		buttonText: isExpanded ? 'Show less' : 'Show all',
 		listRef,
 	}
 }

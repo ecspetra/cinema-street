@@ -1,12 +1,12 @@
 import { FC } from 'react'
-import defaultMovieImage from '../../../../../app/assets/images/default-movie-image.svg'
-import Image from '../../../../Images/Image'
+import moment from 'moment'
 import { faStar } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { ITVSeasonCard } from '../../../../../../interfaces'
 import Title from '@/app/components/UI/Title/Title'
-import moment from 'moment/moment'
+import Image from '@/components/Images/Image'
+import defaultMovieImage from '@/app/assets/images/default-movie-image.svg'
 import { CARD_IMAGE_SRC } from '@/constants/images'
+import { ITVSeasonCard } from '../../../../../../interfaces'
 
 type PropsType = {
 	season: ITVSeasonCard
@@ -21,40 +21,37 @@ const TVSeasonCard: FC<PropsType> = ({ season }) => {
 		episode_count,
 		overview,
 	} = season
-	const imageFullSrc = poster_path
-		? CARD_IMAGE_SRC.replace('{imageSrc}', poster_path)
-		: ''
 
 	return (
-		<div className='flex justify-start items-start gap-4 mb-4 last:mb-0'>
+		<article className='flex items-start gap-4'>
 			<Image
-				className='!w-24 !h-36 flex-none duration-300 mb-4 group-hover:border-rose-600'
-				src={imageFullSrc}
+				className='!w-20 sm:!w-24 flex-none'
+				src={poster_path ? CARD_IMAGE_SRC.replace('{imageSrc}', poster_path) : ''}
 				defaultImage={defaultMovieImage}
+				alt={`Poster of ${name}`}
 			/>
-			<div>
+			<div className='min-w-0'>
 				<Title variant='h3'>{name}</Title>
-				<div className='text-sm'>
-					<div className='mb-4 flex flex-col justify-start items-start'>
-						<span>
-							Air date: {moment(air_date).format('Do MMM YYYY')}
-						</span>
-						<span>Number of episodes: {episode_count}</span>
-						<div className='flex justify-center items-center text-sm'>
+				<div className='mb-3 flex flex-col text-sm'>
+					{air_date && (
+						<span>Air date: {moment(air_date).format('Do MMM YYYY')}</span>
+					)}
+					<span>Number of episodes: {episode_count}</span>
+					{vote_average > 0 && (
+						<span className='flex items-center'>
 							<span className='mr-2'>Rating:</span>
-							<FontAwesomeIcon
-								icon={faStar}
-								className='text-white'
-							/>
+							<FontAwesomeIcon icon={faStar} />
 							<span className='ml-1 font-semibold'>
-								{Math.ceil(vote_average * 10) / 10}
+								{vote_average.toFixed(1)}
 							</span>
-						</div>
-					</div>
+						</span>
+					)}
 				</div>
-				{overview && <p className='text-gray-400'>{overview}</p>}
+				{overview && (
+					<p className='text-sm sm:text-base text-gray-400'>{overview}</p>
+				)}
 			</div>
-		</div>
+		</article>
 	)
 }
 

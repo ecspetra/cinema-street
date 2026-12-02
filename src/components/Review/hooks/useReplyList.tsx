@@ -1,69 +1,31 @@
 import { useEffect, useState } from 'react'
-import { IReviewItemCard } from '../../../../interfaces'
-import { UserCollections } from '@/constants/enum'
 import { movieOrTVShowRepliesListener } from '@/firebase/handlers/reviewAndReplyHandlers/movieOrTVShowRepliesListener'
+import { UserCollections } from '@/constants/enum'
+import { IReviewItemCard } from '../../../../interfaces'
 
-type CollectionInfo = {
-	collectionType?: UserCollections.movie | UserCollections.tv
-	reviewId: string
-	reviewedItemId?: number
-}
-
+// Replies to one review, kept in sync with the database
 const useReplyList = (
-	replies: IReviewItemCard[],
-	collectionInfo: CollectionInfo,
-	userId: string
+	reviewId: string,
+	reviewedItemId: number | undefined,
+	collectionType: UserCollections.movie | UserCollections.tv
 ) => {
-	const initialItemsLength = 2
-	const [maxReviewsLength, setMaxReviewsLength] =
-		useState<number>(initialItemsLength)
-	const [itemsToShow, setItemsToShow] = useState<IReviewItemCard[]>([])
-	const isMoreDataAvailable = maxReviewsLength < itemsToShow.length
-	const isShowMoreButton = itemsToShow.length > initialItemsLength
-	const buttonText = isMoreDataAvailable ? 'Show more' : 'Show less'
-	const { collectionType, reviewId, reviewedItemId } = collectionInfo
-
-	const handleItemsToShowLength = () => {
-		const newMaxReviewsLength = isMoreDataAvailable
-			? Math.min(
-					maxReviewsLength + initialItemsLength,
-					itemsToShow.length
-			  )
-			: initialItemsLength
-		setMaxReviewsLength(newMaxReviewsLength)
-	}
+	const [replies, setReplies] = useState<IReviewItemCard[]>([])
 
 	useEffect(() => {
-		setItemsToShow(replies)
-	}, [replies])
+		setReplies([])
+		if (reviewedItemId === undefined) return
 
-	useEffect(() => {
-		if (userId) {
-			const replyListConfig = {
-				reviewId,
-				oldItems: replies,
-				setItems: setItemsToShow,
-				reviewedItemCollectionType: collectionType!,
-			}
+		// The listener also delivers the replies that already exist
+		return movieOrTVShowRepliesListener(
+			reviewedItemId,
+			reviewId,
+			collectionType,
+			setReplies
+		)
+	}, [reviewId, reviewedItemId, collectionType])
 
-			const unsubscribe = movieOrTVShowRepliesListener(
-				reviewedItemId!,
-				replyListConfig
-			)
-
-			return () => {
-				unsubscribe()
-			}
-		}
-	}, [replies, userId, reviewedItemId, reviewId])
-
-	return {
-		itemsToShow,
-		maxReviewsLength,
-		isShowMoreButton,
-		buttonText,
-		handleItemsToShowLength,
-	}
+	// Oldest first, so a conversation reads from top to bottom
+	return [...replies].sort((a, b) => a.created_at.localeCompare(b.created_at))
 }
 
 export default useReplyList

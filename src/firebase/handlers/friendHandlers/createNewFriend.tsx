@@ -1,20 +1,13 @@
-import { ref, set } from 'firebase/database'
+import { ref, update } from 'firebase/database'
 import { auth, database } from '@/firebase/config'
 
+// Friendship is mutual, so both users' lists are written in one update
 export const createNewFriend = async (newFriendId: string) => {
-	const currentUser = auth.currentUser
-	const currentUserId = currentUser?.uid
-	const friendsCollectionPathForCurrentUser = `users/${currentUserId}/friends/${newFriendId}/`
-	const friendsCollectionPathForNewFriend = `users/${newFriendId}/friends/${currentUserId}/`
-	const friendsCollectionRefForCurrentUser = ref(
-		database,
-		friendsCollectionPathForCurrentUser
-	)
-	const friendsCollectionRefForNewFriend = ref(
-		database,
-		friendsCollectionPathForNewFriend
-	)
+	const currentUserId = auth.currentUser?.uid
+	if (!currentUserId) throw new Error('Not signed in')
 
-	await set(friendsCollectionRefForCurrentUser, newFriendId)
-	await set(friendsCollectionRefForNewFriend, currentUserId)
+	await update(ref(database), {
+		[`users/${currentUserId}/friends/${newFriendId}`]: newFriendId,
+		[`users/${newFriendId}/friends/${currentUserId}`]: currentUserId,
+	})
 }

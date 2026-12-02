@@ -11,29 +11,27 @@ type PropsType = {
 	className?: string
 }
 
-const InputField: FC<PropsType> = ({ id, onChange, error, className }) => {
-	return (
-		<>
-			<label
-				htmlFor={id}
-				className={classNames(
-					'w-full min-h-[48px] bg-gray-700 rounded-3xl hover:bg-gray-600 font-semibold p-3 flex justify-center items-center duration-300 cursor-pointer',
-					className
-				)}
-			>
-				<FontAwesomeIcon icon={faFileArrowUp} className='mr-2' />
-				Upload image
-				<input
-					onChange={onChange}
-					type='file'
-					id={id}
-					accept='image/*'
-					className='hidden'
-				/>
-			</label>
-			{error && <Error className='text-center' error={error} />}
-		</>
-	)
-}
+const FileInputField: FC<PropsType> = ({ id, onChange, error, className }) => (
+	<>
+		<label
+			htmlFor={id}
+			className={classNames(
+				'w-full min-h-[48px] bg-gray-800 rounded-3xl hover:bg-gray-700 focus-within:outline focus-within:outline-2 focus-within:outline-white font-medium text-sm p-3 flex justify-center items-center duration-300 cursor-pointer',
+				className
+			)}
+		>
+			<FontAwesomeIcon icon={faFileArrowUp} className='mr-2' />
+			Upload image
+			<input
+				onChange={onChange}
+				type='file'
+				id={id}
+				accept='image/*'
+				className='sr-only'
+			/>
+		</label>
+		{error && <Error className='text-center' error={error} />}
+	</>
+)
 
-export default InputField
+export default FileInputField

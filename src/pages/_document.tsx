@@ -1,8 +1,11 @@
 import { Head, Html, Main, NextScript } from 'next/document'
 
+const DESCRIPTION =
+	'Film library. Users have the opportunity to register on the platform, explore information about films, TV series, and actors. They can utilize quick search and filtering options, leave reviews, provide ratings and reactions, connect with other project participants as friends, and create their own collections.'
+
 const Document = () => {
 	return (
-		<Html>
+		<Html lang='en'>
 			<Head>
 				<link rel='preconnect' href='https://fonts.googleapis.com' />
 				<link
@@ -11,13 +14,12 @@ const Document = () => {
 					crossOrigin=''
 				/>
 				<link
-					href='https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap'
+					href='https://fonts.googleapis.com/css2?family=Manrope:wght@800&family=Montserrat:wght@300;400;500;600;700&display=swap'
 					rel='stylesheet'
 				/>
-				<title>CinemaStreet</title>
 				<meta
 					name='description'
-					content='Film library. Users have the opportunity to register on the platform, explore information about films, TV series, and actors. They can utilize quick search and filtering options, leave reviews, provide ratings and reactions, connect with other project participants as friends, and create their own collections.'
+					content={DESCRIPTION}
 				/>
 				<meta name='author' content='Yuliia Tkachenko' />
 				<link
@@ -56,7 +58,7 @@ const Document = () => {
 				/>
 				<link rel='manifest' href='/favicon/site.webmanifest' />
 				<meta name='msapplication-TileColor' content='#a3e635' />
-				<meta name='theme-color' content='#ffffff' />
+				<meta name='theme-color' content='#000000' />
 				<meta
 					property='og:url'
 					content='https://cinema-street.yuliia-tkachenko.dev/'
@@ -65,7 +67,7 @@ const Document = () => {
 				<meta property='og:title' content='CinemaStreet' />
 				<meta
 					property='og:description'
-					content='Film library. Users have the opportunity to register on the platform, explore information about films, TV series, and actors. They can utilize quick search and filtering options, leave reviews, provide ratings and reactions, connect with other project participants as friends, and create their own collections.'
+					content={DESCRIPTION}
 				/>
 				<meta name='twitter:card' content='summary_large_image' />
 				<meta
@@ -79,7 +81,7 @@ const Document = () => {
 				<meta name='twitter:title' content='CinemaStreet' />
 				<meta
 					name='twitter:description'
-					content='Film library. Users have the opportunity to register on the platform, explore information about films, TV series, and actors. They can utilize quick search and filtering options, leave reviews, provide ratings and reactions, connect with other project participants as friends, and create their own collections.'
+					content={DESCRIPTION}
 				/>
 			</Head>
 			<body>

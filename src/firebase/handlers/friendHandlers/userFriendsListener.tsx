@@ -1,54 +1,36 @@
 import { Dispatch, SetStateAction } from 'react'
-import { IFullUserInfo } from '../../../../interfaces'
-import {
-	DataSnapshot,
-	onChildAdded,
-	onChildRemoved,
-	ref,
-} from 'firebase/database'
+import { IUserRecord } from '../../../../interfaces'
+import { onChildAdded, onChildRemoved, ref } from 'firebase/database'
 import { database } from '@/firebase/config'
 import { getUserProfileInfo } from '@/firebase/handlers/profileHandlers/getUserProfileInfo'
 
+// Keeps a user's friend list in sync with the database
 export const userFriendsListener = (
 	userId: string,
-	friendListState: {
-		oldFriendList: IFullUserInfo[]
-		setFriends: Dispatch<SetStateAction<IFullUserInfo[]>>
-	}
+	setFriends: Dispatch<SetStateAction<IUserRecord[]>>
 ) => {
-	const { oldFriendList, setFriends } = friendListState
-	const userRef = ref(database, `users/${userId}/friends`)
+	const friendsRef = ref(database, `users/${userId}/friends`)
 
-	const onFriendAdded = async (childSnapshot: DataSnapshot) => {
-		const newFriendId = childSnapshot.val()
-		const isOldFriendListEmpty = oldFriendList.length === 0
-		const isNewFriendExistsInOldFriendList = oldFriendList.some(
-			existingItem => existingItem.info.id === newFriendId
+	const unsubscribeFriendAdded = onChildAdded(friendsRef, async snapshot => {
+		const friendId: string = snapshot.val()
+		const friend = await getUserProfileInfo(friendId)
+
+		// Deleted accounts have no profile to show
+		if (!friend?.info) return
+
+		setFriends(prevFriends =>
+			prevFriends.some(item => item.info.id === friendId)
+				? prevFriends
+				: [friend, ...prevFriends]
 		)
+	})
 
-		if (isOldFriendListEmpty || !isNewFriendExistsInOldFriendList) {
-			const newFriendInfo = await getUserProfileInfo(newFriendId)
-
-			// Deleted accounts have no profile to show
-			if (!newFriendInfo?.info) return
-
-			setFriends(prevItems =>
-				prevItems.some(item => item.info.id === newFriendInfo.info.id)
-					? prevItems
-					: [newFriendInfo, ...prevItems]
-			)
-		}
-	}
-
-	const onFriendRemoved = (childSnapshot: DataSnapshot) => {
-		const removedFriendId = childSnapshot.val()
-		setFriends(prevItems =>
-			prevItems.filter(item => item.info.id !== removedFriendId)
+	const unsubscribeFriendRemoved = onChildRemoved(friendsRef, snapshot => {
+		const friendId: string = snapshot.val()
+		setFriends(prevFriends =>
+			prevFriends.filter(item => item.info.id !== friendId)
 		)
-	}
-
-	const unsubscribeFriendAdded = onChildAdded(userRef, onFriendAdded)
-	const unsubscribeFriendRemoved = onChildRemoved(userRef, onFriendRemoved)
+	})
 
 	return () => {
 		unsubscribeFriendAdded()

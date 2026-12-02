@@ -1,10 +1,4 @@
-import {
-	ChangeEvent,
-	Dispatch,
-	SetStateAction,
-	useEffect,
-	useState,
-} from 'react'
+import { ChangeEvent, useEffect, useState } from 'react'
 import {
 	getDownloadURL,
 	getStorage,
@@ -19,112 +13,93 @@ import {
 import { auth } from '@/firebase/config'
 import { updateUserProfileIcon } from '@/firebase/handlers/profileHandlers/updateUserProfileIcon'
 
-interface IProfileImage {
-	value: string
-	error: string
+const MAX_FILE_SIZE = 1024 * 1024
+
+const uploadImage = async (
+	file: File,
+	onProgress: (progress: number) => void
+): Promise<string> => {
+	const userId = auth.currentUser?.uid
+	if (!userId) throw new Error('Not signed in')
+
+	// Namespaced by user and time so uploads never overwrite each other
+	const storageRef = ref(getStorage(), `images/${userId}/${Date.now()}-${file.name}`)
+	const uploadTask = uploadBytesResumable(storageRef, file)
+
+	uploadTask.on('state_changed', snapshot => {
+		onProgress((snapshot.bytesTransferred / snapshot.totalBytes) * 100)
+	})
+
+	await uploadTask
+	return getDownloadURL(storageRef)
 }
 
+// Uploads a new profile photo and saves it once the user confirms
 const useUploadProfileImage = (photoURL: string) => {
-	const [image, setImage] = useState<IProfileImage>({
-		value: photoURL,
-		error: '',
-	})
+	const [imageSrc, setImageSrc] = useState<string>(photoURL)
+	const [error, setError] = useState<string>('')
 	const [uploadProgress, setUploadProgress] = useState<number>(0)
-	const storage = getStorage()
+	const [isSaving, setIsSaving] = useState<boolean>(false)
 	const { showModal } = useModal()
-	const isShowProgressBar = uploadProgress > 0 && uploadProgress < 100
-	const isShowSaveButton = image && !image.error && uploadProgress === 100
 
-	const createTemporaryImage = (temporaryImageSrc: string, error: string) => {
-		const uploadingError = error.length !== 0 ? error : ''
-		setImage({ value: temporaryImageSrc, error: uploadingError })
-	}
+	useEffect(() => {
+		setImageSrc(photoURL)
+		setUploadProgress(0)
+	}, [photoURL])
 
 	const changeProfileImage = async (event: ChangeEvent<HTMLInputElement>) => {
-		const file = event.target.files && event.target.files[0]
-		const MAX_FILE_SIZE = 1024 * 1024
+		const file = event.target.files?.[0]
+		// Lets the same file be picked again after an error
+		event.target.value = ''
 
 		if (!file) return
 
 		if (file.size > MAX_FILE_SIZE) {
-			createTemporaryImage(
-				image.value,
-				'The file size should not exceed 1MB'
-			)
+			setError('The file size should not exceed 1MB')
 			return
-		} else {
-			try {
-				const response = await uploadProfileImage(
-					file,
-					setUploadProgress
-				)
-
-				if (response.status === 200) {
-					createTemporaryImage(response.data, '')
-				} else {
-					setUploadProgress(0)
-					createTemporaryImage(image.value, response.data)
-				}
-			} catch (error) {
-				createTemporaryImage(image.value, (error as Error).toString())
-			}
 		}
-	}
 
-	const uploadProfileImage = async (
-		file: File,
-		setUploadProgress: Dispatch<SetStateAction<number>>
-	): Promise<{ status: number; data: string }> => {
-		// Namespace by user and timestamp so users cannot overwrite each
-		// other's images when they upload files with the same name
-		const userId = auth.currentUser?.uid ?? 'anonymous'
-		const storageRef = ref(
-			storage,
-			`images/${userId}/${Date.now()}-${file.name}`
-		)
-
-		const uploadTask = uploadBytesResumable(storageRef, file)
-
-		uploadTask.on('state_changed', snapshot => {
-			const progress =
-				(snapshot.bytesTransferred / snapshot.totalBytes) * 100
-			setUploadProgress(progress)
-		})
+		setError('')
+		setUploadProgress(0)
 
 		try {
-			await uploadTask
-			const downloadURL = await getDownloadURL(storageRef)
-			return { status: 200, data: downloadURL }
-		} catch (error) {
-			return { status: 500, data: 'Error uploading image' }
+			setImageSrc(await uploadImage(file, setUploadProgress))
+			setUploadProgress(100)
+		} catch {
+			setUploadProgress(0)
+			setError('Error uploading image')
 		}
 	}
 
-	const saveProfileImage = () => {
-		updateUserProfileIcon(image.value)
-			.then(() => {
-				setUploadProgress(0)
-				showSuccessNotification(
-					showModal,
-					'Your profile was successfully updated'
-				)
-			})
-			.catch(() => {
-				showErrorNotification(showModal, 'An error has occurred')
-			})
+	const saveProfileImage = async () => {
+		setIsSaving(true)
+
+		try {
+			await updateUserProfileIcon(imageSrc)
+			setUploadProgress(0)
+			showSuccessNotification(showModal, 'Your profile was successfully updated')
+		} catch {
+			showErrorNotification(showModal)
+		} finally {
+			setIsSaving(false)
+		}
 	}
 
-	useEffect(() => {
-		setImage({ value: photoURL, error: '' })
-	}, [photoURL])
+	const cancelChanges = () => {
+		setImageSrc(photoURL)
+		setUploadProgress(0)
+	}
 
 	return {
-		image,
+		imageSrc,
+		error,
 		uploadProgress,
-		isShowProgressBar,
-		isShowSaveButton,
+		isUploading: uploadProgress > 0 && uploadProgress < 100,
+		isShowSaveButton: uploadProgress === 100 && imageSrc !== photoURL,
+		isSaving,
 		changeProfileImage,
 		saveProfileImage,
+		cancelChanges,
 	}
 }
 

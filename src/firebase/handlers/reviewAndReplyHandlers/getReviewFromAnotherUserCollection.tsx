@@ -1,25 +1,23 @@
 import { UserCollections } from '@/constants/enum'
 import { get, ref } from 'firebase/database'
 import { database } from '@/firebase/config'
+import { IReviewItemCard } from '../../../../interfaces'
 
 export const getReviewFromAnotherUserCollection = async (
 	reviewAuthorId: string,
 	reviewId: string,
 	collectionType: UserCollections.movie | UserCollections.tv
-) => {
-	const collectionPathForReview = `users/${reviewAuthorId}/collection/reviews/${collectionType}/${reviewId}`
-	const collectionRefForReview = ref(database, collectionPathForReview)
-
+): Promise<IReviewItemCard | null> => {
 	try {
-		const snapshot = await get(collectionRefForReview)
+		const snapshot = await get(
+			ref(
+				database,
+				`users/${reviewAuthorId}/collection/reviews/${collectionType}/${reviewId}`
+			)
+		)
 
-		if (snapshot.exists()) {
-			const review = snapshot.val()
-			return review
-		} else {
-			return
-		}
-	} catch (error) {
+		return snapshot.exists() ? snapshot.val() : null
+	} catch {
 		return null
 	}
 }

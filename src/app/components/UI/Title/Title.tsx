@@ -7,34 +7,25 @@ type PropsType = {
 	className?: string
 }
 
+const VARIANT_CLASS_NAMES = {
+	h1: 'text-2xl md:text-3xl font-light leading-tight mb-5',
+	h2: 'text-xl md:text-2xl font-light leading-snug mb-3',
+	h3: 'text-lg font-medium leading-snug mb-2',
+}
+
 const Title: FC<PropsType> = ({ variant = 'h1', children, className }) => {
-	return variant === 'h1' ? (
-		<h1
+	const Heading = variant
+
+	return (
+		<Heading
 			className={classNames(
-				'break-words relative text-2xl md:text-4xl font-bold leading-tight mb-4 after:w-16 after:absolute after:bottom-0 after:left-0 after:h-1 after:bg-rose-600 pb-4',
+				'break-words relative',
+				VARIANT_CLASS_NAMES[variant],
 				className
 			)}
 		>
 			{children}
-		</h1>
-	) : variant === 'h2' ? (
-		<h2
-			className={classNames(
-				'break-words relative text-xl md:text-4xl font-light leading-tight mb-2',
-				className
-			)}
-		>
-			{children}
-		</h2>
-	) : (
-		<h3
-			className={classNames(
-				'break-words relative text-lg font-semibold leading-tight mb-2',
-				className
-			)}
-		>
-			{children}
-		</h3>
+		</Heading>
 	)
 }
 

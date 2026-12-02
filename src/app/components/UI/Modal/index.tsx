@@ -1,69 +1,55 @@
-import { useEffect, useRef } from 'react'
-import Portal from '../Portal/index'
-import { useModal } from '@/context/ModalProvider'
-import Alert from '@/app/components/UI/Alert'
+import { useEffect } from 'react'
 import { CSSTransition } from 'react-transition-group'
+import Portal from '@/app/components/UI/Portal'
+import Alert from '@/app/components/UI/Alert'
 import ModalContent from '@/app/components/UI/Modal/ModalContent'
+import { MODAL_TRANSITION_MS, useModal } from '@/context/ModalProvider'
+
+const ALERT_DURATION_MS = 4500
 
 const Modal = () => {
-	const modalRef = useRef<HTMLDivElement>(null)
-	const timeoutRef = useRef<NodeJS.Timeout | null>(null)
 	const { hideModal, isMounted, currentModal } = useModal()
-
-	const { id, modalText = '', alertInfo } = currentModal || {}
-
-	const handleClose = () => {
-		hideModal(id!)
-		if (timeoutRef.current) {
-			clearTimeout(timeoutRef.current)
-		}
-	}
+	const modalId = currentModal?.id
+	const isAlert = !!currentModal?.alertInfo?.isAlert
 
 	useEffect(() => {
-		const handleClickOutside = (event: MouseEvent) => {
-			if (
-				modalRef.current &&
-				!modalRef.current.contains(event.target as Node)
-			) {
-				hideModal(id!)
-			}
+		if (!modalId) return
+
+		if (isAlert) {
+			const timeoutId = setTimeout(
+				() => hideModal(modalId),
+				ALERT_DURATION_MS
+			)
+			return () => clearTimeout(timeoutId)
 		}
 
-		if (!alertInfo?.isAlert) {
-			document.addEventListener('click', handleClickOutside)
-		} else {
-			timeoutRef.current = setTimeout(() => {
-				hideModal(id!)
-			}, 4500)
+		const handleKeyDown = (event: KeyboardEvent) => {
+			if (event.key === 'Escape') hideModal(modalId)
 		}
 
-		return () => {
-			if (!alertInfo?.isAlert) {
-				document.removeEventListener('click', handleClickOutside)
-			}
-			if (timeoutRef.current) {
-				clearTimeout(timeoutRef.current)
-			}
-		}
-	}, [modalRef, alertInfo?.isAlert, id, hideModal])
+		document.addEventListener('keydown', handleKeyDown)
+		return () => document.removeEventListener('keydown', handleKeyDown)
+	}, [modalId, isAlert, hideModal])
 
 	if (!currentModal) return null
 
 	return (
-		<Portal wrapperId='modal-root' isAlert={alertInfo?.isAlert ?? false}>
+		<Portal isScrollLocked={!isAlert}>
 			<CSSTransition
 				in={isMounted}
-				timeout={300}
-				appear={true}
+				timeout={MODAL_TRANSITION_MS}
+				appear
 				classNames='modal'
 			>
-				{alertInfo?.isAlert ? (
-					<Alert modalText={modalText} type={alertInfo?.type} />
+				{isAlert ? (
+					<Alert
+						modalText={currentModal.modalText ?? ''}
+						type={currentModal.alertInfo!.type}
+					/>
 				) : (
 					<ModalContent
 						currentModal={currentModal}
-						onClose={handleClose}
-						modalRef={modalRef}
+						onClose={() => hideModal(currentModal.id)}
 					/>
 				)}
 			</CSSTransition>

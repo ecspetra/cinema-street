@@ -1,9 +1,11 @@
 import { FC } from 'react'
-import moment from 'moment/moment'
-import ItemCardSmall from '@/components/List/ItemsListWrap/ItemsList/ItemCard/ItemCardSmall'
 import Link from 'next/link'
+import moment from 'moment'
 import { IItemCard } from '../../../../../../../interfaces'
 import { UserCollections } from '@/constants/enum'
+import { CARD_IMAGE_SRC } from '@/constants/images'
+import defaultMovieImage from '@/app/assets/images/default-movie-image.svg'
+import defaultUserImage from '@/app/assets/images/default-user-image.svg'
 
 type PropsType = {
 	item: IItemCard
@@ -11,40 +13,41 @@ type PropsType = {
 		| UserCollections.movie
 		| UserCollections.tv
 		| UserCollections.person
+	onClick?: () => void
 }
 
-const SearchItemLink: FC<PropsType> = ({ item, collectionType }) => {
+const SearchItemLink: FC<PropsType> = ({ item, collectionType, onClick }) => {
 	const { id, title, name, release_date, first_air_date, media_type } = item
-	const itemType: UserCollections =
-		(media_type as
-			| UserCollections.movie
-			| UserCollections.tv
-			| UserCollections.person) || collectionType
+	// Multi search returns movies, TV shows and persons together
+	const itemType = (media_type as typeof collectionType) || collectionType
+	const imagePath = item.poster_path ?? item.profile_path
+	const date = release_date || first_air_date
+	const defaultImage =
+		itemType === UserCollections.person ? defaultUserImage : defaultMovieImage
 
 	return (
 		<Link
-			href={`/${itemType}/[id]`}
-			as={`/${itemType}/${id}`}
-			className='flex justify-start items-center gap-4 w-full hover:bg-rose-600 duration-300 p-2'
+			href={`/${itemType}/${id}`}
+			onClick={onClick}
+			className='popup__option !gap-4 !p-2'
 		>
-			<ItemCardSmall
-				itemId={id}
-				className='!w-16 !h-24'
-				collectionType={itemType}
+			<img
+				src={
+					imagePath
+						? CARD_IMAGE_SRC.replace('{imageSrc}', imagePath)
+						: defaultImage.src
+				}
+				alt=''
+				loading='lazy'
+				className='w-12 h-[72px] md:w-16 md:h-24 flex-none object-cover rounded bg-gray-800'
 			/>
-			<span>
-				<span className='flex flex-col justify-start items-start'>
-					<span className='font-semibold'>{title ?? name}</span>
-					{(release_date || first_air_date) && (
-						<span className='text-xs font-light'>
-							(
-							{moment(release_date ?? first_air_date).format(
-								'YYYY'
-							)}
-							)
-						</span>
-					)}
-				</span>
+			<span className='flex flex-col min-w-0'>
+				<span className='font-semibold break-words'>{title ?? name}</span>
+				{date && (
+					<span className='text-xs font-light'>
+						{moment(date).format('YYYY')}
+					</span>
+				)}
 			</span>
 		</Link>
 	)

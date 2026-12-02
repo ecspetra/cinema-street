@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import Title from '@/app/components/UI/Title/Title'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faDoorOpen, faUserPlus } from '@fortawesome/free-solid-svg-icons'
+import Title from '@/app/components/UI/Title/Title'
 import Button from '@/app/components/UI/Button'
 import LoginForm from '@/app/components/Auth/LoginForm'
 import SignUpForm from '@/app/components/Auth/SignUpForm'
@@ -11,17 +11,15 @@ const AuthForm = () => {
 
 	return (
 		<div className='h-full flex flex-1 flex-col justify-center items-center'>
-			<div className='flex justify-center items-center mb-12 gap-4'>
-				<Title className='!mb-0 after:hidden !pb-0'>
-					{isShowSignUp ? 'Sign up' : 'Login'}
-				</Title>
+			<div className='flex justify-center items-center mb-8 md:mb-12 gap-4'>
+				<Title className='!mb-0'>{isShowSignUp ? 'Sign up' : 'Login'}</Title>
 				<FontAwesomeIcon
-					className='text-2xl text-rose-600'
+					className='text-2xl text-coral'
 					icon={isShowSignUp ? faUserPlus : faDoorOpen}
 				/>
 			</div>
 			{isShowSignUp ? <SignUpForm /> : <LoginForm />}
-			<div className='flex justify-center items-center flex-wrap mt-12 gap-2'>
+			<div className='flex justify-center items-center flex-wrap mt-8 md:mt-12 gap-2 text-center'>
 				<p>
 					{isShowSignUp
 						? 'Do you already have an account?'
@@ -29,7 +27,7 @@ const AuthForm = () => {
 				</p>
 				<Button
 					context='text'
-					className='mt-0'
+					className='min-h-[36px]'
 					onClick={() => setIsShowSignUp(!isShowSignUp)}
 				>
 					{isShowSignUp ? 'Login' : 'Sign up'}

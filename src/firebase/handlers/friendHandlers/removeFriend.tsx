@@ -1,21 +1,12 @@
-import { ref, remove } from 'firebase/database'
+import { ref, update } from 'firebase/database'
 import { auth, database } from '@/firebase/config'
 
-export const removeFriend = async (friendId: string): Promise<boolean> => {
-	const currentUser = auth.currentUser
-	const currentUserId = currentUser?.uid
-	const friendsCollectionPathForCurrentUser = `users/${currentUserId}/friends/${friendId}`
-	const friendsCollectionPathForRemovedFriend = `users/${friendId}/friends/${currentUserId}`
-	const friendsCollectionRefForCurrentUser = ref(
-		database,
-		friendsCollectionPathForCurrentUser
-	)
-	const friendsCollectionRefForNewFriend = ref(
-		database,
-		friendsCollectionPathForRemovedFriend
-	)
+export const removeFriend = async (friendId: string) => {
+	const currentUserId = auth.currentUser?.uid
+	if (!currentUserId) throw new Error('Not signed in')
 
-	await remove(friendsCollectionRefForCurrentUser)
-	await remove(friendsCollectionRefForNewFriend)
-	return true
+	await update(ref(database), {
+		[`users/${currentUserId}/friends/${friendId}`]: null,
+		[`users/${friendId}/friends/${currentUserId}`]: null,
+	})
 }

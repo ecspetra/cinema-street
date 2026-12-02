@@ -1,239 +1,160 @@
-import { NextPageContext } from 'next'
-import { Dispatch, SetStateAction, useEffect, useState } from 'react'
-import { useRouter } from 'next/router'
-import Loader from '@/components/Loader'
-import ProfileInfo from '@/components/Profile/ProfileInfo'
-import EditProfileForm from '@/components/Profile/Form/EditProfileForm'
-import { PROFILE_PAGE_TOP_BANNER_IMAGE } from '@/constants/images'
-import TopBanner from '@/components/TopBanner'
-import ProfileIcon from '@/components/Profile/ProfileInfo/ProfileIcon'
-import TagList from '@/components/Tag/TagList'
-import { useAuth } from '@/context/AuthProvider'
+import { useEffect, useState } from 'react'
+import { GetServerSidePropsContext } from 'next'
 import {
 	faBarsStaggered,
 	faKey,
 	faPenToSquare,
 } from '@fortawesome/free-solid-svg-icons'
-import DropdownItem from '@/app/components/UI/Dropdown/DropdownItem'
-import Dropdown from '@/app/components/UI/Dropdown'
-import FriendList from '@/components/Friends/FriendList'
-import EditCredentialForm from '@/components/Profile/Form/EditCredentialForm'
-import { useFriendsCollection } from '@/hooks/useFriendsCollection'
-import CollectionButton from '@/app/components/UI/Button/CollectionButton'
-import GeneralUserCollection from '@/components/Collection'
-import { UserCollections } from '@/constants/enum'
-import { getUserProfilePageData } from '@/handlers/getUserProfilePageData'
-import { showErrorNotification } from '@/handlers/handleModals'
-import { useModal } from '@/context/ModalProvider'
-import { IFullUserInfo, IGeneralCollection } from '../../../interfaces'
 import ErrorScreen from '@/app/components/UI/Error/ErrorScreen'
+import Dropdown from '@/app/components/UI/Dropdown'
+import DropdownItem from '@/app/components/UI/Dropdown/DropdownItem'
+import CollectionButton from '@/app/components/UI/Button/CollectionButton'
+import PageHero from '@/components/PageHero'
+import ProfileInfo from '@/components/Profile/ProfileInfo'
+import ProfileIcon from '@/components/Profile/ProfileInfo/ProfileIcon'
+import EditProfileForm from '@/components/Profile/Form/EditProfileForm'
+import EditCredentialForm from '@/components/Profile/Form/EditCredentialForm'
+import TagList from '@/components/Tag/TagList'
+import FriendList from '@/components/Friends/FriendList'
+import GeneralUserCollection from '@/components/Collection'
+import { useAuth } from '@/context/AuthProvider'
+import { useFriendsCollection } from '@/hooks/useFriendsCollection'
+import {
+	getUserProfilePageData,
+	UserNotFoundError,
+} from '@/handlers/getUserProfilePageData'
 import { userFriendsListener } from '@/firebase/handlers/friendHandlers/userFriendsListener'
 import { userProfileInfoListener } from '@/firebase/handlers/profileHandlers/userProfileInfoListener'
+import { PROFILE_PAGE_TOP_BANNER_IMAGE } from '@/constants/images'
+import { IFullUserInfo, IUser, IUserRecord } from '../../../interfaces'
 
-const UserProfilePage = ({
-	profilePageProps,
-}: {
-	profilePageProps: IFullUserInfo
-}) => {
-	const [isLoading, setIsLoading] = useState<boolean>(true)
-	const [profile, setProfile] = useState<IFullUserInfo['info'] | null>(null)
-	const [friends, setFriends] = useState<IFullUserInfo[]>([])
-	const [generalCollection, setGeneralCollection] =
-		useState<IGeneralCollection | null>(null)
-	const [isEditInfo, setIsEditInfo] = useState<boolean>(false)
-	const [isEditTags, setIsEditTags] = useState<boolean>(false)
-	const [isEditCredential, setIsEditCredential] = useState<boolean>(false)
-	const { showModal } = useModal()
-	const router = useRouter()
+type EditMode = 'info' | 'genres' | 'credentials' | null
+
+type PropsType = { data: IFullUserInfo | null }
+
+const UserProfilePage = ({ data }: PropsType) => {
 	const { userId } = useAuth()
-	const isCurrentUserProfile = userId === profile?.id
+	const [profile, setProfile] = useState<IUser | null>(data?.info ?? null)
+	const [friends, setFriends] = useState<IUserRecord[]>(data?.friends ?? [])
+	const [editMode, setEditMode] = useState<EditMode>(null)
+	const profileId = data?.info.id
+	const isCurrentUserProfile = !!userId && userId === profileId
+	const { isLoadingFriends, isFriend, handleSetNewFriend, openConfirmationPopup } =
+		useFriendsCollection(profileId)
 
-	const {
-		isLoadingFriends,
-		isFriend,
-		handleSetNewFriend,
-		openConfirmationPopup,
-	} = useFriendsCollection(profile)
+	// Another profile was opened
+	useEffect(() => {
+		setProfile(data?.info ?? null)
+		setFriends(data?.friends ?? [])
+		setEditMode(null)
+	}, [data])
 
-	const handleResetForms = () => {
-		setIsEditInfo(false)
-		setIsEditTags(false)
-		setIsEditCredential(false)
-	}
+	// The owner sees their edits right away
+	useEffect(() => {
+		if (!isCurrentUserProfile || !profileId) return
 
-	const handleOpenForm = (
-		openFunction: Dispatch<SetStateAction<boolean>>
-	) => {
-		handleResetForms()
-		openFunction(true)
-	}
+		return userProfileInfoListener(profileId, setProfile)
+	}, [isCurrentUserProfile, profileId])
 
 	useEffect(() => {
-		const fetchUserProfilePageData = async () => {
-			const userIdFromUrl = router.query.id as string
+		if (!profileId) return
 
-			setIsLoading(true)
-			setProfile(null)
+		return userFriendsListener(profileId, setFriends)
+	}, [profileId])
 
-			getUserProfilePageData(userIdFromUrl)
-				.then(data => {
-					setProfile(data.info)
-					setFriends(data.friends as IFullUserInfo[])
-					setGeneralCollection(data.collection)
-				})
-				.catch(() => {
-					showErrorNotification(showModal, 'An error has occurred')
-				})
-				.finally(() => {
-					setIsLoading(false)
-				})
-		}
+	if (!data || !profile) return <ErrorScreen />
 
-		if (!profilePageProps) {
-			fetchUserProfilePageData()
-		} else {
-			setProfile(profilePageProps.info)
-			setFriends(profilePageProps.friends as IFullUserInfo[])
-			setGeneralCollection(profilePageProps.collection)
-		}
-	}, [profilePageProps, router.query.id])
-
-	useEffect(() => {
-		if (isCurrentUserProfile) {
-			const unsubscribeUserProfileInfoChanged = userProfileInfoListener(
-				userId,
-				setProfile
-			)
-
-			return () => {
-				unsubscribeUserProfileInfoChanged()
-			}
-		}
-	}, [isCurrentUserProfile])
-
-	useEffect(() => {
-		if (profile) {
-			const friendListState = { oldFriendList: friends, setFriends }
-
-			const unsubscribeFriends = userFriendsListener(
-				profile.id,
-				friendListState
-			)
-
-			return () => {
-				unsubscribeFriends()
-			}
-		}
-	}, [profile, friends])
-
-	if (!profile) {
-		return isLoading ? (
-			<Loader className='bg-transparent' />
-		) : (
-			<ErrorScreen title='Something went wrong' text='No data found' />
-		)
-	}
+	const closeForm = () => setEditMode(null)
 
 	return (
 		<>
-			<TopBanner imageSrc={PROFILE_PAGE_TOP_BANNER_IMAGE} />
-			<div className='flex justify-start items-start gap-14 flex-wrap md:flex-nowrap'>
-				<div className='mb-0 mt-24 md:mb-16 md:mt-0 relative mx-auto'>
-					<ProfileIcon
-						photoURL={profile.photoURL}
-						isCurrentUserProfile={isCurrentUserProfile}
-					/>
-					{!isCurrentUserProfile && (
-						<CollectionButton
-							className='md:w-full'
-							isLoadingCollection={isLoadingFriends}
-							isCollectionItem={isFriend}
-							onClick={
-								isFriend
-									? () => openConfirmationPopup(profile)
-									: handleSetNewFriend
-							}
-							collectionType={UserCollections.friends}
+			<PageHero
+				imagePath={PROFILE_PAGE_TOP_BANNER_IMAGE}
+				className='!pt-[calc(var(--header-height)+48px)] md:!pt-[calc(var(--header-height)+clamp(80px,14vh,180px))]'
+			>
+				<div className='flex flex-col md:flex-row items-center md:items-start gap-8 lg:gap-14'>
+					<div className='relative flex-none flex flex-col items-center gap-3'>
+						<ProfileIcon
+							photoURL={profile.photoURL}
+							isCurrentUserProfile={isCurrentUserProfile}
+							alt={profile.displayName}
 						/>
-					)}
-					{isCurrentUserProfile && (
-						<Dropdown icon='settings' className='!top-0 !right-0'>
-							<DropdownItem
-								label='Edit info'
-								icon={faPenToSquare}
-								onClick={() => handleOpenForm(setIsEditInfo)}
-							/>
-							<DropdownItem
-								label='Edit genres'
-								icon={faBarsStaggered}
-								onClick={() => handleOpenForm(setIsEditTags)}
-							/>
-							<DropdownItem
-								label='Edit email/password'
-								icon={faKey}
-								onClick={() =>
-									handleOpenForm(setIsEditCredential)
+						{!isCurrentUserProfile && (
+							<CollectionButton
+								className='md:!w-full'
+								isLoadingCollection={isLoadingFriends}
+								isCollectionItem={isFriend}
+								onClick={
+									isFriend
+										? () => openConfirmationPopup(profile)
+										: handleSetNewFriend
 								}
+								collectionType='friends'
 							/>
-						</Dropdown>
-					)}
-				</div>
-				<div className='w-full'>
-					{isEditInfo ? (
-						<EditProfileForm
-							profileInfo={profile}
-							onFormClose={setIsEditInfo}
+						)}
+						{isCurrentUserProfile && (
+							<Dropdown icon='settings' label='Edit profile' className='!top-0 !right-0'>
+								<DropdownItem
+									label='Edit info'
+									icon={faPenToSquare}
+									onClick={() => setEditMode('info')}
+								/>
+								<DropdownItem
+									label='Edit genres'
+									icon={faBarsStaggered}
+									onClick={() => setEditMode('genres')}
+								/>
+								<DropdownItem
+									label='Edit email/password'
+									icon={faKey}
+									onClick={() => setEditMode('credentials')}
+								/>
+							</Dropdown>
+						)}
+					</div>
+					<div className='w-full min-w-0'>
+						{editMode === 'info' ? (
+							<EditProfileForm profileInfo={profile} onFormClose={closeForm} />
+						) : editMode === 'credentials' ? (
+							<EditCredentialForm
+								currentEmail={profile.email}
+								onFormClose={closeForm}
+							/>
+						) : (
+							<ProfileInfo userInfo={profile} />
+						)}
+						<TagList
+							tags={profile.favoriteGenres ?? []}
+							title='Favorite genres'
+							className='mb-8'
+							isEditTags={editMode === 'genres'}
+							onFormClose={closeForm}
 						/>
-					) : isEditCredential ? (
-						<EditCredentialForm onFormClose={setIsEditCredential} />
-					) : (
-						<ProfileInfo userInfo={profile} />
-					)}
-					<TagList
-						tags={profile.favoriteGenres ?? []}
-						title='Favorite genres'
-						className='mb-8'
-						isEditTags={isEditTags}
-						onFormClose={setIsEditTags}
-					/>
-					<FriendList
-						friends={friends || []}
-						onRemove={openConfirmationPopup}
-					/>
+						<FriendList
+							friends={friends}
+							onRemove={isCurrentUserProfile ? openConfirmationPopup : undefined}
+						/>
+					</div>
 				</div>
-			</div>
+			</PageHero>
 			{!isCurrentUserProfile && (
 				<GeneralUserCollection
-					movies={generalCollection?.collectionMovies ?? []}
-					tvShows={generalCollection?.collectionTVShows ?? []}
-					persons={generalCollection?.collectionPersons ?? []}
-					marks={generalCollection?.collectionMarks ?? []}
-					reviews={generalCollection?.allCollectionReviews ?? []}
-					isCurrentUserCollection={isCurrentUserProfile}
-					collectionOwnerId={profile?.id}
+					collection={data.collection}
+					ownerId={profile.id}
+					isCurrentUserCollection={false}
 				/>
 			)}
 		</>
 	)
 }
 
-export const getServerSideProps = async (ctx: NextPageContext) => {
-	const userIdFromUrl = ctx.query.id as string
-	return getUserProfilePageData(userIdFromUrl)
-		.then(data => {
-			return {
-				props: {
-					profilePageProps: data,
-				},
-			}
-		})
-		.catch(() => {
-			return {
-				props: {
-					profilePageProps: null,
-				},
-			}
-		})
+export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
+	try {
+		return { props: { data: await getUserProfilePageData(String(ctx.query.id)) } }
+	} catch (error) {
+		if (error instanceof UserNotFoundError) return { notFound: true as const }
+		return { props: { data: null } }
+	}
 }
 
 export default UserProfilePage

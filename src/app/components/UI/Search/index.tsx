@@ -1,51 +1,48 @@
-import { FC, Dispatch, SetStateAction } from 'react'
+import { FC } from 'react'
 import { faXmark, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import InputField from '@/app/components/UI/Input/InputField'
 import SearchList from '@/app/components/UI/Search/SearchList'
 import Button from '@/app/components/UI/Button'
 import Error from '@/app/components/UI/Error'
-import Loader from '@/components/Loader'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { FilterFormData } from '@/hooks/useFilterReducer'
 import { UserCollections } from '@/constants/enum'
-import useSearchLogic from '@/handlers/useSearchLogic'
+import useSearchLogic from '@/hooks/useSearchLogic'
+import { ITag } from '../../../../../interfaces'
 
 type PropsType = {
 	name: string
 	label: string
 	urlToFetch: string
-	onSearch:
-		| Dispatch<SetStateAction<string>>
-		| ((
-				field: keyof FilterFormData,
-				value: { id: number; name: string }
-		  ) => void)
+	// Results link to movie, TV show or person pages; 'basic' results are
+	// picked with onSelectItem instead
 	collectionType?:
 		| UserCollections.movie
 		| UserCollections.tv
 		| UserCollections.person
 		| UserCollections.basic
+	// Wrapped searches submit the query and show results in the page list
+	isSearchFieldWrapped?: boolean
+	onSearch?: (url: string) => void
+	onSelectItem?: (item: ITag) => void
 	defaultUrlToFetch?: string
 	isSearchApplied?: boolean
-	isSearchFieldWrapped?: boolean
 }
 
 const Search: FC<PropsType> = ({
 	name,
 	label,
 	urlToFetch,
+	collectionType = UserCollections.basic,
+	isSearchFieldWrapped = false,
 	onSearch,
-	collectionType,
+	onSelectItem,
 	defaultUrlToFetch,
 	isSearchApplied = false,
-	isSearchFieldWrapped = false,
 }) => {
 	const {
 		containerRef,
-		isLoading,
 		urlToFetchWithSearchQuery,
-		isShowClearButton,
-		isSearchQueryUpdate,
+		isSearching,
 		searchQuery,
 		results,
 		error,
@@ -55,36 +52,41 @@ const Search: FC<PropsType> = ({
 		cancelSearch,
 		resetSearch,
 		handleSearch,
-	} = useSearchLogic({
-		onSearch,
-		urlToFetch,
-		defaultUrlToFetch,
-		isSearchApplied,
-	})
+	} = useSearchLogic({ urlToFetch, onSearch, defaultUrlToFetch })
+	const isShowClearButton = searchQuery.length > 0 || isSearchApplied
 
 	const search = (
-		<div ref={containerRef} className='relative h-16'>
-			<div className='relative h-full'>
+		<div ref={containerRef} className='relative'>
+			<div className='relative h-16'>
 				<InputField
 					id={name}
+					type='search'
 					label={label}
 					value={searchQuery}
 					onChange={handleInputChange}
 					icon={faMagnifyingGlass}
 					placeholder='Search'
-					additionalInputClassName='max-w-[calc(100%-128px)]'
+					autoComplete='off'
+					additionalInputClassName={
+						isSearchFieldWrapped
+							? isShowClearButton
+								? 'pr-[124px]'
+								: 'pr-[72px]'
+							: undefined
+					}
 				/>
 				{isSearchFieldWrapped && (
-					<div className='absolute inset-y-1/2 -translate-y-1/2 right-4 flex justify-end items-center gap-4'>
-						<Button type='submit' context='text'>
-							{isLoading ? <Loader type='static' /> : 'Submit'}
+					<div className='absolute top-1/2 -translate-y-1/2 right-2 md:right-4 flex justify-end items-center gap-2 md:gap-4'>
+						<Button type='submit' context='text' className='px-2 min-h-[40px]'>
+							Search
 						</Button>
 						{isShowClearButton && (
-							<Button context='icon' onClick={cancelSearch}>
-								<FontAwesomeIcon
-									icon={faXmark}
-									className='w-6 h-6'
-								/>
+							<Button
+								context='icon'
+								onClick={cancelSearch}
+								ariaLabel='Clear search'
+							>
+								<FontAwesomeIcon icon={faXmark} className='w-5 h-5' />
 							</Button>
 						)}
 					</div>
@@ -96,31 +98,29 @@ const Search: FC<PropsType> = ({
 					itemsList={results}
 					isMoreDataAvailable={isMoreDataAvailable}
 					urlToFetch={urlToFetchWithSearchQuery}
-					onSelectItem={onSearch}
-					name={name}
+					isSearching={isSearching}
+					onSelectItem={item => {
+						onSelectItem?.(item)
+						resetSearch()
+					}}
 					onClose={resetSearch}
-					isSearchQueryUpdate={isSearchQueryUpdate}
 				/>
 			)}
 		</div>
 	)
 
+	if (!isSearchFieldWrapped) return search
+
 	return (
-		<>
-			{isSearchFieldWrapped ? (
-				<form className='mb-4 bg-gray-950' onSubmit={handleSearch}>
-					{search}
-					{error && (
-						<Error
-							className='px-4 py-2 bg-rose-600/20 w-full rounded-md'
-							error={error}
-						/>
-					)}
-				</form>
-			) : (
-				search
+		<form role='search' className='mb-4' onSubmit={handleSearch}>
+			{search}
+			{error && (
+				<Error
+					className='px-4 py-2 bg-rose-600/20 w-full rounded-md'
+					error={error}
+				/>
 			)}
-		</>
+		</form>
 	)
 }
 

@@ -1,18 +1,10 @@
-import { get, ref, set } from 'firebase/database'
+import { ref, update } from 'firebase/database'
 import { database } from '@/firebase/config'
+import { IUser } from '../../../../interfaces'
 
 export const updateUserInStorage = async (
-	updatedFields: object,
+	updatedFields: Partial<IUser>,
 	userId: string
 ) => {
-	const userToUpdatePath = `users/${userId}/info`
-	const userToUpdateRef = ref(database, userToUpdatePath)
-
-	const oldUserInfo = (await get(userToUpdateRef)).val()
-	const updatedUserData = {
-		...oldUserInfo,
-		...updatedFields,
-	}
-
-	await set(userToUpdateRef, updatedUserData)
+	await update(ref(database, `users/${userId}/info`), updatedFields)
 }

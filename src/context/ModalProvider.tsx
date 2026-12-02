@@ -1,17 +1,23 @@
 import {
 	createContext,
+	useCallback,
 	useContext,
+	useEffect,
+	useMemo,
 	useState,
 	ReactNode,
-	useEffect,
 } from 'react'
-import { IModalContent } from '../../interfaces'
 import { useRouter } from 'next/router'
+import { IModalContent } from '../../interfaces'
+
+// Matches the exit transition in globals.css
+export const MODAL_TRANSITION_MS = 300
 
 type ModalContextType = {
 	showModal: (content: IModalContent) => void
 	hideModal: (modalId: string) => void
 	currentModal: IModalContent | null
+	// False while the current modal plays its exit transition
 	isMounted: boolean
 }
 
@@ -25,65 +31,44 @@ export const useModal = () => {
 	return context
 }
 
-type ModalProviderProps = {
-	children: ReactNode
-}
-
-export const ModalProvider = ({ children }: ModalProviderProps) => {
+export const ModalProvider = ({ children }: { children: ReactNode }) => {
 	const [modalQueue, setModalQueue] = useState<IModalContent[]>([])
-	const [currentModal, setCurrentModal] = useState<IModalContent | null>(null)
-	const [isMounted, setIsMounted] = useState<boolean>(false)
+	const [closingModalId, setClosingModalId] = useState<string | null>(null)
 	const router = useRouter()
+	const currentModal = modalQueue[modalQueue.length - 1] ?? null
 
-	const showModal = (modalData: IModalContent) => {
-		setModalQueue(prevState => [...prevState, modalData])
-	}
+	const showModal = useCallback((modal: IModalContent) => {
+		setModalQueue(prevQueue => [...prevQueue, modal])
+	}, [])
 
-	const hideModal = (modalId: string) => {
-		setIsMounted(false)
+	const hideModal = useCallback((modalId: string) => {
+		setClosingModalId(modalId)
 
 		setTimeout(() => {
-			setModalQueue(prevState =>
-				prevState.filter(item => item.id !== modalId)
+			setModalQueue(prevQueue =>
+				prevQueue.filter(modal => modal.id !== modalId)
 			)
-			setCurrentModal(null)
-		}, 300)
-	}
+			setClosingModalId(prevId => (prevId === modalId ? null : prevId))
+		}, MODAL_TRANSITION_MS)
+	}, [])
 
+	// Modals belong to the page they were opened on
 	useEffect(() => {
-		if (modalQueue.length > 0 && !currentModal) {
-			setCurrentModal(modalQueue[modalQueue.length - 1])
-		}
-	}, [modalQueue, currentModal])
+		const closeAllModals = () => setModalQueue([])
 
-	useEffect(() => {
-		if (currentModal) {
-			setIsMounted(true)
-		}
-	}, [currentModal])
+		router.events.on('routeChangeStart', closeAllModals)
+		return () => router.events.off('routeChangeStart', closeAllModals)
+	}, [router.events])
 
-	useEffect(() => {
-		const handleRouteChange = () => {
-			modalQueue.forEach(modal => hideModal(modal.id))
-		}
-
-		router.events.on('beforeHistoryChange', handleRouteChange)
-
-		return () => {
-			router.events.off('beforeHistoryChange', handleRouteChange)
-		}
-	}, [modalQueue, hideModal, router])
-
-	const contextValue = {
-		showModal,
-		hideModal,
-		isMounted,
-		currentModal,
-	}
-
-	return (
-		<ModalContext.Provider value={contextValue}>
-			{children}
-		</ModalContext.Provider>
+	const value = useMemo(
+		() => ({
+			showModal,
+			hideModal,
+			currentModal,
+			isMounted: !!currentModal && currentModal.id !== closingModalId,
+		}),
+		[showModal, hideModal, currentModal, closingModalId]
 	)
+
+	return <ModalContext.Provider value={value}>{children}</ModalContext.Provider>
 }
