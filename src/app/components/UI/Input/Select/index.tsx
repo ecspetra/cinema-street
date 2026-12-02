@@ -3,6 +3,12 @@ import classNames from 'classnames'
 import { faCheck, faChevronDown } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useClickOutsideContainer } from '@/hooks/useClickOutsideContainer'
+import {
+	getPopupOptionClassName,
+	POPUP_CLASS_NAME,
+	POPUP_MESSAGE_CLASS_NAME,
+} from '@/app/components/UI/Popup/popupClassNames'
+import { FIELD_FLOATING_LABEL_CLASS_NAME } from '@/app/components/UI/Input/fieldClassNames'
 
 export interface ISelectOption {
 	value: string
@@ -19,8 +25,6 @@ type PropsType = {
 	className?: string
 }
 
-// Select with a list styled like the other popups. Follows the ARIA listbox
-// pattern: focus stays on the button and the arrow keys move through options.
 const Select: FC<PropsType> = ({
 	id,
 	label,
@@ -38,7 +42,6 @@ const Select: FC<PropsType> = ({
 	const listId = `${id}-list`
 	const getOptionId = (idx: number) => `${id}-option-${idx}`
 
-	// Opening starts from the selected option
 	useEffect(() => {
 		if (isOpen) setActiveIdx(Math.max(selectedIdx, 0))
 	}, [isOpen, selectedIdx])
@@ -46,7 +49,6 @@ const Select: FC<PropsType> = ({
 	useEffect(() => {
 		if (!isOpen || activeIdx < 0) return
 
-		// Keeps the option chosen with the keyboard in view
 		document
 			.getElementById(`${id}-option-${activeIdx}`)
 			?.scrollIntoView({ block: 'nearest' })
@@ -94,10 +96,17 @@ const Select: FC<PropsType> = ({
 	}
 
 	return (
-		<div ref={containerRef} className={classNames('relative w-full', className)}>
+		<div
+			ref={containerRef}
+			className={classNames(
+				'relative w-full',
+				isOpen && 'z-30',
+				className
+			)}
+		>
 			<span
 				id={`${id}-label`}
-				className='text-xs text-gray-500 font-semibold absolute top-2 left-3 pointer-events-none z-10'
+				className={FIELD_FLOATING_LABEL_CLASS_NAME}
 			>
 				{label}
 			</span>
@@ -110,7 +119,9 @@ const Select: FC<PropsType> = ({
 				aria-controls={listId}
 				aria-labelledby={`${id}-label ${id}`}
 				aria-activedescendant={
-					isOpen && activeIdx >= 0 ? getOptionId(activeIdx) : undefined
+					isOpen && activeIdx >= 0
+						? getOptionId(activeIdx)
+						: undefined
 				}
 				onClick={onToggleContainer}
 				onKeyDown={handleKeyDown}
@@ -121,7 +132,12 @@ const Select: FC<PropsType> = ({
 						: 'border-white/20 hover:border-white focus-visible:border-white'
 				)}
 			>
-				<span className={classNames('truncate', !value && 'text-gray-400')}>
+				<span
+					className={classNames(
+						'truncate',
+						!value && 'text-gray-400'
+					)}
+				>
 					{options[selectedIdx]?.label ?? placeholder}
 				</span>
 				<FontAwesomeIcon
@@ -137,9 +153,16 @@ const Select: FC<PropsType> = ({
 					id={listId}
 					role='listbox'
 					aria-labelledby={`${id}-label`}
-					className='popup top-full left-0 mt-1 w-full max-h-[min(18rem,60vh)]'
+					className={classNames(
+						POPUP_CLASS_NAME,
+						'top-full left-0 mt-1 w-full max-h-[min(18rem,60vh)]'
+					)}
 				>
-					{!options.length && <li className='popup__message'>{placeholder}</li>}
+					{!options.length && (
+						<li className={POPUP_MESSAGE_CLASS_NAME}>
+							{placeholder}
+						</li>
+					)}
 					{options.map((option, idx) => {
 						const isSelected = option.value === value
 
@@ -151,15 +174,19 @@ const Select: FC<PropsType> = ({
 								aria-selected={isSelected}
 								onClick={() => selectOption(idx)}
 								onMouseEnter={() => setActiveIdx(idx)}
-								className={classNames(
-									'popup__option',
-									idx === activeIdx && 'popup__option--active',
-									isSelected && 'popup__option--selected'
-								)}
+								className={getPopupOptionClassName({
+									isActive: idx === activeIdx,
+									isSelected,
+								})}
 							>
-								<span className='flex-1 min-w-0 truncate'>{option.label}</span>
+								<span className='flex-1 min-w-0 truncate'>
+									{option.label}
+								</span>
 								{isSelected && (
-									<FontAwesomeIcon icon={faCheck} className='w-3 h-3 flex-none' />
+									<FontAwesomeIcon
+										icon={faCheck}
+										className='w-3 h-3 flex-none'
+									/>
 								)}
 							</li>
 						)

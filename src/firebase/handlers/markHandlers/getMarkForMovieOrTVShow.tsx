@@ -1,12 +1,10 @@
 import { IMark, IMarkFromDB } from '../../../../interfaces'
 import { get, ref } from 'firebase/database'
 import { database } from '@/firebase/config'
-import { UserCollections } from '@/constants/enum'
+import { MediaCollectionType } from '@/constants/enum'
 
-type MarkType = UserCollections.movie | UserCollections.tv
+type MarkType = MediaCollectionType
 
-// A list page shows a mark on every card, so the user's marks are read once
-// and shared until a mark changes
 const marksRequests = new Map<string, Promise<IMarkFromDB[]>>()
 
 export const invalidateMarksCache = () => marksRequests.clear()
@@ -48,7 +46,8 @@ export const getMarkForMovieOrTVShow = async (
 	const marks = await getUserMarks(userId, markConfig.collectionType)
 
 	return (
-		marks.find(mark => mark.data.markedItemId === markConfig.markedItemId) ??
-		null
+		marks.find(
+			mark => mark.data.markedItemId === markConfig.markedItemId
+		) ?? null
 	)
 }

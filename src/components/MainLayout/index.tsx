@@ -9,7 +9,7 @@ type PropsType = {
 const MainLayout: FC<PropsType> = ({ children }) => (
 	<>
 		<Header />
-		<main className='w-full pt-[var(--header-height)] px-[var(--gutter)] pb-16 relative min-h-screen flex flex-col text-base'>
+		<main className='w-full pt-header px-gutter pb-16 relative min-h-screen flex flex-col text-base'>
 			{children}
 		</main>
 		<Footer />

@@ -9,7 +9,6 @@ import { UserCollections } from '@/constants/enum'
 import { getCollectionItemsList } from '@/firebase/handlers/userCollectionHandlers/getCollectionItemsList'
 import { getReviewsOrRepliesFromUserCollection } from '@/firebase/handlers/userCollectionHandlers/getReviewsOrRepliesFromUserCollection'
 
-// Number of items of each kind shown on the collection overview
 const PREVIEW_LENGTH = 5
 
 export const getUserCollection = async (
@@ -49,7 +48,6 @@ export const getUserCollection = async (
 		),
 	])
 
-	// Reviews by other people that the owner has replied to
 	const reviewsWithUserReplies = await getCollectionReviewsWithRepliesList(
 		collectionOwnerId,
 		collectionReplies
@@ -62,7 +60,8 @@ export const getUserCollection = async (
 		collectionMarks: collectionMarks.items as IMark[],
 		allCollectionReviews: [
 			...collectionReviews.filter(
-				item => item.reviewedItemId !== undefined && item.id !== undefined
+				item =>
+					item.reviewedItemId !== undefined && item.id !== undefined
 			),
 			...reviewsWithUserReplies,
 		] as IReviewItemCard[],

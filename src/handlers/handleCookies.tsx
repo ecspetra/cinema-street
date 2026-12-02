@@ -18,5 +18,7 @@ export const setCookie = (
 		.join('; ')
 }
 
-export const removeCookie = (name: string, { path = '/' }: CookieOptions = {}) =>
-	setCookie(name, '', { expires: new Date(0), path })
+export const removeCookie = (
+	name: string,
+	{ path = '/' }: CookieOptions = {}
+) => setCookie(name, '', { expires: new Date(0), path })

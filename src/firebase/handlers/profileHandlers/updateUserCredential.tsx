@@ -15,7 +15,6 @@ export const updateUserCredential = async (credentials: {
 	const currentUser = auth.currentUser
 	if (!currentUser?.email) throw new Error('Not signed in')
 
-	// Changing the email or password needs a recent sign-in
 	await reauthenticateWithCredential(
 		currentUser,
 		EmailAuthProvider.credential(currentUser.email, credentials.oldPassword)

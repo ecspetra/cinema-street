@@ -8,7 +8,6 @@ import {
 } from '@/handlers/handleModals'
 import { getAllGenres } from '@/handlers/getAllGenres'
 
-// Shows a user's favourite genres and, in edit mode, every genre to pick from
 const useTagList = (
 	tags: ITag[],
 	isEditTags: boolean,
@@ -18,7 +17,6 @@ const useTagList = (
 	const [selectedTags, setSelectedTags] = useState<ITag[]>(tags)
 	const [isSaving, setIsSaving] = useState<boolean>(false)
 	const { showModal } = useModal()
-	// Read when editing starts, so a re-render does not undo the selection
 	const tagsRef = useRef<ITag[]>(tags)
 	tagsRef.current = tags
 
@@ -54,7 +52,6 @@ const useTagList = (
 		setIsSaving(true)
 
 		try {
-			// Store only what is needed to show the tag
 			await updateUserProfileGenres(
 				selectedTags.map(({ id, name }) => ({ id, name }))
 			)

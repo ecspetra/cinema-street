@@ -1,14 +1,12 @@
 import { URL_TO_FETCH_ALL_GENRES } from '@/constants/linksToFetch'
 import { ITag } from '../../interfaces'
-import { UserCollections } from '@/constants/enum'
+import { UserCollections, MediaCollectionType } from '@/constants/enum'
 
 type GenresType = UserCollections.movie | UserCollections.tv | 'all'
 
 const genresRequests = new Map<GenresType, Promise<ITag[]>>()
 
-const fetchGenres = async (
-	type: UserCollections.movie | UserCollections.tv
-): Promise<ITag[]> => {
+const fetchGenres = async (type: MediaCollectionType): Promise<ITag[]> => {
 	const response = await fetch(
 		URL_TO_FETCH_ALL_GENRES.replace('{queryParam}', type)
 	)
@@ -34,8 +32,6 @@ const fetchGenresByType = async (type: GenresType): Promise<ITag[]> => {
 	]
 }
 
-// Genres are requested for every list of cards, so each list is fetched once
-// and shared
 export const getAllGenres = (type: GenresType): Promise<ITag[]> => {
 	let request = genresRequests.get(type)
 

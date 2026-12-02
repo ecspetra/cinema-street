@@ -10,15 +10,12 @@ type PropsType = {
 	className?: string
 }
 
-// Image with a loading state that falls back to a placeholder when the source
-// is missing or fails to load
 const Image: FC<PropsType> = ({ src, defaultImage, alt = '', className }) => {
 	const [failedSrc, setFailedSrc] = useState<string | null>(null)
 	const [loadedSrc, setLoadedSrc] = useState<string | null>(null)
 	const imageSrc = src && failedSrc !== src ? src : defaultImage.src
 	const imageRef = useRef<HTMLImageElement | null>(null)
 
-	// A cached image can finish loading before React attaches onLoad
 	useEffect(() => {
 		if (imageRef.current?.complete) setLoadedSrc(imageSrc)
 	}, [imageSrc])

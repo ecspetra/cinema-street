@@ -13,7 +13,6 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
 	'auth/requires-recent-login': 'Please sign in again to change this',
 }
 
-// Turns an error into a sentence that can be shown to the visitor
 export const getErrorMessage = (error: unknown) => {
 	if (error instanceof FirebaseError && AUTH_ERROR_MESSAGES[error.code]) {
 		return AUTH_ERROR_MESSAGES[error.code]

@@ -1,21 +1,20 @@
 import { FC } from 'react'
+import classNames from 'classnames'
 import { faCircleNotch } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import classNames from 'classnames'
 
 type PropsType = {
 	className?: string
 	isShowText?: boolean
-	// 'absolute' covers its positioned parent, 'static' sits in the flow
 	type?: 'absolute' | 'static'
-	isPageLoader?: boolean
+	size?: 'sm' | 'lg'
 }
 
 const Loader: FC<PropsType> = ({
 	className,
 	isShowText = false,
 	type = 'absolute',
-	isPageLoader = false,
+	size = 'sm',
 }) => (
 	<span
 		role='status'
@@ -25,15 +24,11 @@ const Loader: FC<PropsType> = ({
 			className
 		)}
 	>
-		{isShowText ? (
-			<span className='mr-2'>Loading</span>
-		) : (
-			<span className='sr-only'>Loading</span>
-		)}
+		<span className={isShowText ? 'mr-2' : 'sr-only'}>Loading</span>
 		<FontAwesomeIcon
 			className={classNames(
 				'animate-spin',
-				isPageLoader ? 'w-8 h-8' : 'w-4 h-4'
+				size === 'lg' ? 'w-8 h-8' : 'w-4 h-4'
 			)}
 			icon={faCircleNotch}
 		/>

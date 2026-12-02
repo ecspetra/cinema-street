@@ -6,20 +6,15 @@ import { createNewMarkForMovieOrTVShow } from '@/firebase/handlers/markHandlers/
 import { getMarkForMovieOrTVShow } from '@/firebase/handlers/markHandlers/getMarkForMovieOrTVShow'
 import { removeMarkForMovie } from '@/firebase/handlers/markHandlers/removeMarkForMovie'
 import { openLoginModal, showErrorNotification } from '@/handlers/handleModals'
-import { UserCollections } from '@/constants/enum'
+import { MediaCollectionType } from '@/constants/enum'
 
-// The signed-in user's mark for a movie or TV show
-const useMark = (
-	markedItemId: number,
-	collectionType: UserCollections.movie | UserCollections.tv
-) => {
+const useMark = (markedItemId: number, collectionType: MediaCollectionType) => {
 	const [mark, setMark] = useState<IMarkFromDB | null>(null)
 	const [isLoadingMark, setIsLoadingMark] = useState<boolean>(false)
 	const { userId, isAuthReady } = useAuth()
 	const { showModal } = useModal()
 
 	useEffect(() => {
-		// Never show a mark from the previous movie or user
 		setMark(null)
 		if (!userId) return
 

@@ -1,9 +1,9 @@
 import { FC } from 'react'
 import Select from '@/app/components/UI/Input/Select'
-import { SORT_OPTIONS } from '@/constants/enum'
+import { MediaCollectionType, SORT_OPTIONS } from '@/constants/enum'
 
 type PropsType = {
-	type: 'movie' | 'tv'
+	type: MediaCollectionType
 	value: string
 	onChange: (value: string) => void
 }

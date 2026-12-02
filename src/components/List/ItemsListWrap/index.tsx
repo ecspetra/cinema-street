@@ -1,37 +1,30 @@
 import { FC, useEffect, useState } from 'react'
-import classNames from 'classnames'
-import Title from '@/app/components/UI/Title/Title'
-import Button from '@/app/components/UI/Button'
-import Loader from '@/components/Loader'
+import Section from '@/components/Section'
 import EmptyList from '@/components/List/EmptyList'
-import ItemCard from '@/components/List/ItemCard'
+import ItemCardGrid from '@/components/List/ItemCardGrid'
 import ItemsListSort from '@/components/List/ItemsListSort'
 import useItemsList from '@/components/List/hooks/useItemsList'
-import { UserCollections } from '@/constants/enum'
+import { SearchCollectionType, UserCollections } from '@/constants/enum'
 import { IItemCard } from '../../../../interfaces'
 
 type PropsType = {
 	itemsList: IItemCard[]
-	collectionType:
-		| UserCollections.movie
-		| UserCollections.tv
-		| UserCollections.person
-		| UserCollections.basic
+	collectionType: SearchCollectionType
 	isMoreDataAvailable: boolean
 	urlToFetchItems: string
 	title?: string
 	isSortable?: boolean
-	// The first card is shown larger
 	isFeatured?: boolean
 }
 
+const SORT_PARAM = 'sort_by'
+
 const getSortValue = (url: string) =>
-	new URL(url).searchParams.get('sort_by') ?? ''
+	new URL(url).searchParams.get(SORT_PARAM) ?? ''
 
 const withSortValue = (url: string, sortValue: string) => {
 	const sortedUrl = new URL(url)
-	sortedUrl.searchParams.set('sort_by', sortValue)
-	// Keep the page placeholder readable for getResultsByPage
+	sortedUrl.searchParams.set(SORT_PARAM, sortValue)
 	return decodeURI(sortedUrl.toString())
 }
 
@@ -53,42 +46,37 @@ const ItemsListWrap: FC<PropsType> = ({
 		isMoreDataAvailable,
 		urlToFetch
 	)
-	const sortType =
-		collectionType === UserCollections.tv ? 'tv' : ('movie' as const)
 
-	// A new search or filter starts with its own sort order
 	useEffect(() => setSortValue(null), [urlToFetchItems])
 
-	if (!items.length && !isLoading) {
-		return <EmptyList title={title} />
-	}
+	if (!items.length && !isLoading) return <EmptyList title={title} />
 
 	return (
-		<section className='section'>
-			{(title || isSortable) && (
-				<div className='flex flex-col sm:flex-row justify-between sm:items-end gap-4 mb-5'>
-					{title && <Title className='!mb-0'>{title}</Title>}
-					{isSortable && (
-						<ItemsListSort
-							type={sortType}
-							value={sortValue ?? getSortValue(urlToFetchItems)}
-							onChange={setSortValue}
-						/>
-					)}
-				</div>
-			)}
-			<div className={classNames('card-grid', isFeatured && 'card-grid--featured')}>
-				{items.map(item => (
-					<ItemCard key={item.id} item={item} collectionType={collectionType} />
-				))}
-			</div>
-			{isLoading && <Loader type='static' className='my-4' />}
-			{hasMore && !isLoading && (
-				<Button className='mx-auto' context='empty' onClick={showMore}>
-					Show more
-				</Button>
-			)}
-		</section>
+		<Section
+			title={title}
+			aside={
+				isSortable && (
+					<ItemsListSort
+						type={
+							collectionType === UserCollections.tv
+								? UserCollections.tv
+								: UserCollections.movie
+						}
+						value={sortValue ?? getSortValue(urlToFetchItems)}
+						onChange={setSortValue}
+					/>
+				)
+			}
+		>
+			<ItemCardGrid
+				items={items}
+				collectionType={collectionType}
+				isLoading={isLoading}
+				hasMore={hasMore}
+				onShowMore={showMore}
+				isFeatured={isFeatured}
+			/>
+		</Section>
 	)
 }
 

@@ -1,4 +1,4 @@
-import { FC, TouchEvent, useEffect, useRef, useState } from 'react'
+import { FC, useCallback, useEffect, useRef, useState } from 'react'
 import {
 	faChevronLeft,
 	faChevronRight,
@@ -7,10 +7,9 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import Button from '@/app/components/UI/Button'
 import Image from '@/components/Images/Image'
 import defaultMovieImage from '@/app/assets/images/default-movie-image.svg'
-import { ORIGINAL_IMAGE_SRC } from '@/constants/images'
+import { getTmdbImageUrl } from '@/constants/images'
 import { IBackdrop } from '../../../../interfaces'
 
-// Horizontal distance a swipe has to cover to change the image
 const SWIPE_THRESHOLD = 40
 
 type PropsType = {
@@ -26,30 +25,32 @@ const ImagesSlider: FC<PropsType> = ({
 }) => {
 	const [currentIdx, setCurrentIdx] = useState<number>(initialSliderImageIdx)
 	const touchStartXRef = useRef<number | null>(null)
+	const imagesCount = images.length
 
-	const showNextImage = () =>
-		setCurrentIdx(idx => (idx + 1) % images.length)
-	const showPrevImage = () =>
-		setCurrentIdx(idx => (idx - 1 + images.length) % images.length)
+	const showImage = useCallback(
+		(step: 1 | -1) =>
+			setCurrentIdx(idx => (idx + step + imagesCount) % imagesCount),
+		[imagesCount]
+	)
 
 	useEffect(() => {
 		const handleKeyDown = (event: KeyboardEvent) => {
-			if (event.key === 'ArrowRight') showNextImage()
-			if (event.key === 'ArrowLeft') showPrevImage()
+			if (event.key === 'ArrowRight') showImage(1)
+			if (event.key === 'ArrowLeft') showImage(-1)
 		}
 
 		document.addEventListener('keydown', handleKeyDown)
 		return () => document.removeEventListener('keydown', handleKeyDown)
-	})
+	}, [showImage])
 
-	const handleTouchEnd = (event: TouchEvent) => {
+	const handleTouchEnd = (clientX: number) => {
 		if (touchStartXRef.current === null) return
 
-		const distance = event.changedTouches[0].clientX - touchStartXRef.current
+		const distance = clientX - touchStartXRef.current
 		touchStartXRef.current = null
 
-		if (distance <= -SWIPE_THRESHOLD) showNextImage()
-		if (distance >= SWIPE_THRESHOLD) showPrevImage()
+		if (distance <= -SWIPE_THRESHOLD) showImage(1)
+		if (distance >= SWIPE_THRESHOLD) showImage(-1)
 	}
 
 	return (
@@ -58,35 +59,40 @@ const ImagesSlider: FC<PropsType> = ({
 			onTouchStart={event => {
 				touchStartXRef.current = event.touches[0].clientX
 			}}
-			onTouchEnd={handleTouchEnd}
+			onTouchEnd={event =>
+				handleTouchEnd(event.changedTouches[0].clientX)
+			}
 		>
 			<Image
 				key={images[currentIdx].file_path}
 				className={aspectClassName}
-				src={ORIGINAL_IMAGE_SRC.replace(
-					'{imageSrc}',
-					images[currentIdx].file_path
-				)}
+				src={getTmdbImageUrl(images[currentIdx].file_path, 'original')}
 				defaultImage={defaultMovieImage}
-				alt={`Image ${currentIdx + 1} of ${images.length}`}
+				alt={`Image ${currentIdx + 1} of ${imagesCount}`}
 			/>
-			{images.length > 1 && (
+			{imagesCount > 1 && (
 				<>
 					<Button
 						context='icon'
 						className='!absolute top-1/2 -translate-y-1/2 right-2 md:right-4'
-						onClick={showNextImage}
+						onClick={() => showImage(1)}
 						ariaLabel='Next image'
 					>
-						<FontAwesomeIcon icon={faChevronRight} className='w-5 h-5' />
+						<FontAwesomeIcon
+							icon={faChevronRight}
+							className='w-5 h-5'
+						/>
 					</Button>
 					<Button
 						context='icon'
 						className='!absolute top-1/2 -translate-y-1/2 left-2 md:left-4'
-						onClick={showPrevImage}
+						onClick={() => showImage(-1)}
 						ariaLabel='Previous image'
 					>
-						<FontAwesomeIcon icon={faChevronLeft} className='w-5 h-5' />
+						<FontAwesomeIcon
+							icon={faChevronLeft}
+							className='w-5 h-5'
+						/>
 					</Button>
 				</>
 			)}

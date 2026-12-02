@@ -38,7 +38,11 @@ const SelectedFilters: FC<PropsType> = ({
 				<Title variant='h3' className='!mb-0 mr-2'>
 					Selected filters
 				</Title>
-				<Button context='text' onClick={onReset} className='min-h-[36px]'>
+				<Button
+					context='text'
+					onClick={onReset}
+					className='min-h-[36px]'
+				>
 					Reset
 				</Button>
 			</div>

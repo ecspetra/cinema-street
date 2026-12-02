@@ -3,9 +3,10 @@ import { createPortal } from 'react-dom'
 
 type PropsType = {
 	children: ReactNode
-	// Locks page scrolling while the portal is open
 	isScrollLocked?: boolean
 }
+
+const SCROLL_LOCK_CLASS_NAME = 'overflow-hidden'
 
 const Portal: FC<PropsType> = ({ children, isScrollLocked = false }) => {
 	const [isMounted, setIsMounted] = useState<boolean>(false)
@@ -15,11 +16,10 @@ const Portal: FC<PropsType> = ({ children, isScrollLocked = false }) => {
 	useEffect(() => {
 		if (!isScrollLocked) return
 
-		document.body.classList.add('modal-open')
-		return () => document.body.classList.remove('modal-open')
+		document.body.classList.add(SCROLL_LOCK_CLASS_NAME)
+		return () => document.body.classList.remove(SCROLL_LOCK_CLASS_NAME)
 	}, [isScrollLocked])
 
-	// document is not available while rendering on the server
 	return isMounted ? createPortal(children, document.body) : null
 }
 

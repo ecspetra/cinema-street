@@ -1,10 +1,12 @@
 import { FC } from 'react'
-import { faAt, faCalendarCheck, faFlag } from '@fortawesome/free-solid-svg-icons'
+import {
+	faAt,
+	faCalendarCheck,
+	faFlag,
+} from '@fortawesome/free-solid-svg-icons'
 import Title from '@/app/components/UI/Title/Title'
-import DetailsList, {
-	formatDetailsDate,
-	IDetailsItem,
-} from '@/components/Details/DetailsList'
+import DetailsList, { IDetailsItem } from '@/components/Details/DetailsList'
+import { formatDate } from '@/handlers/formatters'
 import { IUser } from '../../../../interfaces'
 
 type PropsType = {
@@ -17,7 +19,7 @@ const ProfileInfo: FC<PropsType> = ({ userInfo }) => {
 		{
 			icon: faCalendarCheck,
 			title: 'Date of birth:',
-			text: formatDetailsDate(userInfo.dateOfBirth),
+			text: formatDate(userInfo.dateOfBirth, 'Do MMM YYYY'),
 		},
 		{ icon: faFlag, title: 'Country:', text: userInfo.country },
 	]

@@ -1,6 +1,7 @@
 import { uuidv4 } from '@firebase/util'
 import AuthForm from '@/app/components/Auth/AuthForm'
 import Button from '@/app/components/UI/Button'
+import FormActions from '@/app/components/UI/FormActions'
 import ProfileIconSmall from '@/components/Profile/ProfileInfo/ProfileIcon/ProfileIconSmall'
 import { IModalContent, IUser, IUserRecord } from '../../interfaces'
 
@@ -67,12 +68,12 @@ export const openConfirmationModal = (
 		id: modalId,
 		modalTitle: question,
 		modalContent: (
-			<div className='flex flex-col sm:flex-row gap-3'>
-				<Button onClick={() => onConfirm(modalId)}>Confirm</Button>
-				<Button context='filledDark' onClick={() => onClose(modalId)}>
-					Cancel
-				</Button>
-			</div>
+			<FormActions
+				className='!mt-0'
+				submitLabel='Confirm'
+				onSubmit={() => onConfirm(modalId)}
+				onCancel={() => onClose(modalId)}
+			/>
 		),
 	})
 }

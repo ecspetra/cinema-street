@@ -1,15 +1,27 @@
 import { FC } from 'react'
 import Link from 'next/link'
-import moment from 'moment'
+import ButtonLink from '@/app/components/UI/Button/ButtonLink'
+import ItemCollectionButton from '@/app/components/UI/Button/ItemCollectionButton'
 import Screen from '@/components/Screen'
 import ScreenFacts from '@/components/Screen/ScreenFacts'
 import TrailerButton from '@/components/TrailerButton'
-import CollectionButton from '@/app/components/UI/Button/CollectionButton'
-import { useCollectionButton } from '@/hooks/useCollectionButton'
-import { UserCollections } from '@/constants/enum'
-import { ORIGINAL_IMAGE_SRC, SLIDER_IMAGE_SRC } from '@/constants/images'
-import defaultUserImage from '@/app/assets/images/default-user-image.svg'
 import { ISelectedMovie } from '@/components/HomePageSlider/hooks/useHomePageSlider'
+import defaultUserImage from '@/app/assets/images/default-user-image.svg'
+import {
+	formatDate,
+	formatGenres,
+	formatRuntime,
+	joinNames,
+} from '@/handlers/formatters'
+import { UserCollections } from '@/constants/enum'
+import { getTmdbImageUrl } from '@/constants/images'
+import { getItemLink } from '@/constants/paths'
+
+const CREDIT_JOBS = [
+	{ role: 'Director', job: 'Director' },
+	{ role: 'Screenplay', job: 'Screenplay' },
+	{ role: 'Music', job: 'Original Music Composer' },
+]
 
 type PropsType = {
 	movie: ISelectedMovie
@@ -17,23 +29,14 @@ type PropsType = {
 
 const HomeScreen: FC<PropsType> = ({ movie }) => {
 	const { info, cast, crew, backdrops, videoKey } = movie
-	const { isLoadingCollection, isCollectionItem, onToggle } =
-		useCollectionButton(info, UserCollections.movie)
-	const backdropPath = info.backdrop_path || backdrops[0]?.file_path
-	const runtime = info.runtime
-		? `${Math.floor(info.runtime / 60)}h ${info.runtime % 60}min`
-		: ''
-	const crewNames = (job: string) =>
-		crew
-			.filter(person => person.job === job)
-			.slice(0, 3)
-			.map(person => person.name)
-			.join(', ')
-	const credits = [
-		['Director', crewNames('Director')],
-		['Screenplay', crewNames('Screenplay')],
-		['Music', crewNames('Original Music Composer')],
-	].filter(([, names]) => names)
+	const credits = CREDIT_JOBS.map(({ role, job }) => ({
+		role,
+		names: joinNames(
+			crew.filter(person => person.job === job),
+			', ',
+			3
+		),
+	})).filter(credit => credit.names)
 	const stills = backdrops.slice(0, 4)
 
 	const tabs = [
@@ -58,35 +61,39 @@ const HomeScreen: FC<PropsType> = ({ movie }) => {
 			label: 'Cast and crew',
 			content: (
 				<>
-					<ul className='flex flex-wrap gap-x-7 gap-y-3'>
-						{cast.slice(0, 6).map(person => (
-							<li key={person.id}>
-								<Link
-									href={`/person/${person.id}`}
-									className='flex items-center gap-3 text-sm hover:text-coral-light duration-300'
-								>
-									<img
-										src={
-											person.profile_path
-												? SLIDER_IMAGE_SRC.replace(
-														'{imageSrc}',
-														person.profile_path
-												  )
-												: defaultUserImage.src
-										}
-										alt=''
-										className='w-10 h-10 rounded-full object-cover bg-gray-800'
-									/>
-									{person.name}
-								</Link>
-							</li>
-						))}
-					</ul>
-					{!cast.length && (
+					{cast.length ? (
+						<ul className='grid grid-cols-2 sm:flex sm:flex-wrap gap-x-7 gap-y-3'>
+							{cast.slice(0, 6).map(person => (
+								<li key={person.id} className='min-w-0'>
+									<Link
+										href={getItemLink(
+											UserCollections.person,
+											person.id
+										)}
+										className='flex items-center gap-3 text-sm hover:text-coral-light duration-300'
+									>
+										<img
+											src={
+												getTmdbImageUrl(
+													person.profile_path,
+													'slider'
+												) || defaultUserImage.src
+											}
+											alt=''
+											className='w-10 h-10 flex-none rounded-full object-cover bg-gray-800'
+										/>
+										<span className='truncate'>
+											{person.name}
+										</span>
+									</Link>
+								</li>
+							))}
+						</ul>
+					) : (
 						<p>The cast has not been announced yet.</p>
 					)}
 					<div className='flex flex-wrap gap-x-8 gap-y-1 mt-4 text-sm'>
-						{credits.map(([role, names]) => (
+						{credits.map(({ role, names }) => (
 							<p key={role}>
 								{role}:{' '}
 								<span className='text-gray-300'>{names}</span>
@@ -104,10 +111,7 @@ const HomeScreen: FC<PropsType> = ({ movie }) => {
 					{stills.map(still => (
 						<img
 							key={still.file_path}
-							src={SLIDER_IMAGE_SRC.replace(
-								'{imageSrc}',
-								still.file_path
-							)}
+							src={getTmdbImageUrl(still.file_path, 'slider')}
 							alt={`Still from ${info.title}`}
 							loading='lazy'
 							className='w-full aspect-video object-cover rounded'
@@ -122,42 +126,35 @@ const HomeScreen: FC<PropsType> = ({ movie }) => {
 
 	return (
 		<Screen
-			backdropSrc={
-				backdropPath
-					? ORIGINAL_IMAGE_SRC.replace('{imageSrc}', backdropPath)
-					: ''
-			}
+			backdropSrc={getTmdbImageUrl(
+				info.backdrop_path || backdrops[0]?.file_path,
+				'original'
+			)}
 			title={info.title}
 			facts={
 				<ScreenFacts
 					rating={info.vote_average}
 					voteCount={info.vote_count}
 					items={[
-						runtime,
-						info.genres
-							?.slice(0, 3)
-							.map(genre => genre.name)
-							.join(' / '),
-						info.release_date &&
-							moment(info.release_date).format('D MMM YYYY'),
+						formatRuntime(info.runtime),
+						formatGenres(info.genres, 3),
+						formatDate(info.release_date),
 					]}
 				/>
 			}
 			actions={
 				<>
 					{videoKey && <TrailerButton videoKey={videoKey} />}
-					<CollectionButton
-						className='!w-auto'
-						isLoadingCollection={isLoadingCollection}
-						isCollectionItem={isCollectionItem}
-						onClick={onToggle}
+					<ItemCollectionButton
+						item={info}
+						collectionType={UserCollections.movie}
 					/>
-					<Link
-						href={`/movie/${info.id}`}
-						className='min-h-[44px] flex items-center justify-center text-sm font-medium border border-white/40 rounded px-4 hover:border-white hover:bg-white/10 duration-300'
+					<ButtonLink
+						href={getItemLink(UserCollections.movie, info.id)}
+						className='md:!w-auto'
 					>
 						Film page
-					</Link>
+					</ButtonLink>
 				</>
 			}
 			tabs={tabs}

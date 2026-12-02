@@ -8,16 +8,13 @@ import {
 	ReactNode,
 } from 'react'
 import { useRouter } from 'next/router'
+import { POPUP_MS } from '@/constants/transitions'
 import { IModalContent } from '../../interfaces'
-
-// Matches the exit transition in globals.css
-export const MODAL_TRANSITION_MS = 300
 
 type ModalContextType = {
 	showModal: (content: IModalContent) => void
 	hideModal: (modalId: string) => void
 	currentModal: IModalContent | null
-	// False while the current modal plays its exit transition
 	isMounted: boolean
 }
 
@@ -49,10 +46,9 @@ export const ModalProvider = ({ children }: { children: ReactNode }) => {
 				prevQueue.filter(modal => modal.id !== modalId)
 			)
 			setClosingModalId(prevId => (prevId === modalId ? null : prevId))
-		}, MODAL_TRANSITION_MS)
+		}, POPUP_MS)
 	}, [])
 
-	// Modals belong to the page they were opened on
 	useEffect(() => {
 		const closeAllModals = () => setModalQueue([])
 
@@ -70,5 +66,7 @@ export const ModalProvider = ({ children }: { children: ReactNode }) => {
 		[showModal, hideModal, currentModal, closingModalId]
 	)
 
-	return <ModalContext.Provider value={value}>{children}</ModalContext.Provider>
+	return (
+		<ModalContext.Provider value={value}>{children}</ModalContext.Provider>
+	)
 }

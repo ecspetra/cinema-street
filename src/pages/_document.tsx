@@ -17,10 +17,7 @@ const Document = () => {
 					href='https://fonts.googleapis.com/css2?family=Manrope:wght@800&family=Montserrat:wght@300;400;500;600;700&display=swap'
 					rel='stylesheet'
 				/>
-				<meta
-					name='description'
-					content={DESCRIPTION}
-				/>
+				<meta name='description' content={DESCRIPTION} />
 				<meta name='author' content='Yuliia Tkachenko' />
 				<link
 					rel='apple-touch-icon'
@@ -65,10 +62,7 @@ const Document = () => {
 				/>
 				<meta property='og:type' content='website' />
 				<meta property='og:title' content='CinemaStreet' />
-				<meta
-					property='og:description'
-					content={DESCRIPTION}
-				/>
+				<meta property='og:description' content={DESCRIPTION} />
 				<meta name='twitter:card' content='summary_large_image' />
 				<meta
 					property='twitter:domain'
@@ -79,10 +73,7 @@ const Document = () => {
 					content='https://cinema-street.yuliia-tkachenko.dev/'
 				/>
 				<meta name='twitter:title' content='CinemaStreet' />
-				<meta
-					name='twitter:description'
-					content={DESCRIPTION}
-				/>
+				<meta name='twitter:description' content={DESCRIPTION} />
 			</Head>
 			<body>
 				<Main />

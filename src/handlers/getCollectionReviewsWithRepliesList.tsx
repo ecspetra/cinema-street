@@ -1,9 +1,9 @@
 import { fetchItemData } from '@/handlers/fetchItemData'
 import { IReviewItemCard } from '../../interfaces'
-import { UserCollections } from '@/constants/enum'
+import { MediaCollectionType } from '@/constants/enum'
 import { getReviewFromAnotherUserCollection } from '@/firebase/handlers/reviewAndReplyHandlers/getReviewFromAnotherUserCollection'
 
-type MovieOrTVShowType = UserCollections.movie | UserCollections.tv
+type MovieOrTVShowType = MediaCollectionType
 
 const fetchTMDBReview = async (
 	reviewedItemId: number,
@@ -28,13 +28,10 @@ const fetchTMDBReview = async (
 			  }
 			: null
 	} catch {
-		// One unavailable movie should not break the whole collection
 		return null
 	}
 }
 
-// Reviews written by other people (or taken from TMDB) that the collection
-// owner has replied to. Each review is listed once, however many replies it has.
 export const getCollectionReviewsWithRepliesList = async (
 	collectionOwnerId: string,
 	collectionReplies: IReviewItemCard[]
@@ -48,7 +45,11 @@ export const getCollectionReviewsWithRepliesList = async (
 			reply.reviewId !== undefined &&
 			reply.reviewedItemCollectionType !== undefined
 
-		if (hasReview && !isReplyToOwnReview && !repliedReviews.has(reply.reviewId!)) {
+		if (
+			hasReview &&
+			!isReplyToOwnReview &&
+			!repliedReviews.has(reply.reviewId!)
+		) {
 			repliedReviews.set(reply.reviewId!, reply)
 		}
 	})

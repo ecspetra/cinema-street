@@ -1,7 +1,7 @@
 import { FC } from 'react'
-import Title from '@/app/components/UI/Title/Title'
+import Section from '@/components/Section'
 import EmptyList from '@/components/List/EmptyList'
-import ShowAllButton from '@/components/List/ShowAllButton'
+import ShowMoreButton from '@/components/List/ShowMoreButton'
 import TVSeasonCard from '@/components/Movie/MovieOrTVShowBasicInfo/TVSeasonList/TVSeasonCard'
 import useItemsToShow from '@/hooks/useItemsToShow'
 import { ITVSeasonCard } from '../../../../../interfaces'
@@ -11,23 +11,29 @@ type PropsType = {
 }
 
 const TVSeasonsList: FC<PropsType> = ({ seasonsList }) => {
-	const { itemsToShow, toggleItemsToShow, isShowMoreButton, buttonText, listRef } =
-		useItemsToShow(seasonsList, 2)
+	const {
+		itemsToShow,
+		toggleItemsToShow,
+		isShowMoreButton,
+		buttonText,
+		listRef,
+	} = useItemsToShow(seasonsList, 2)
 
 	if (!seasonsList.length) return <EmptyList title='Seasons' />
 
 	return (
-		<section ref={listRef} className='section'>
-			<Title>Seasons</Title>
+		<Section ref={listRef} title='Seasons'>
 			<div className='flex flex-col gap-6'>
 				{itemsToShow.map(season => (
 					<TVSeasonCard key={season.id} season={season} />
 				))}
 			</div>
 			{isShowMoreButton && (
-				<ShowAllButton onClick={toggleItemsToShow}>{buttonText}</ShowAllButton>
+				<ShowMoreButton className='mt-8' onClick={toggleItemsToShow}>
+					{buttonText}
+				</ShowMoreButton>
 			)}
-		</section>
+		</Section>
 	)
 }
 

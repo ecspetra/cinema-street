@@ -9,7 +9,10 @@ import { useModal } from '@/context/ModalProvider'
 import { openLoginModal } from '@/handlers/handleModals'
 import { getGeneralCollectionPage } from '@/handlers/getGeneralCollectionPage'
 import { getUserIdFromRequest } from '@/handlers/getUserIdFromRequest'
-import { COLLECTION_PAGE_TOP_BANNER_IMAGE } from '@/constants/images'
+import {
+	COLLECTION_PAGE_SIGNED_OUT_BANNER_IMAGE,
+	COLLECTION_PAGE_TOP_BANNER_IMAGE,
+} from '@/constants/images'
 import { IGeneralCollection } from '../../../interfaces'
 
 type PropsType = {
@@ -26,12 +29,15 @@ const GeneralCollectionPage = ({ collection, isFailed }: PropsType) => {
 	if (!userId) {
 		return (
 			<PageHero
-				imagePath='/35z8hWuzfFUZQaYog8E9LsXW3iI.jpg'
+				imagePath={COLLECTION_PAGE_SIGNED_OUT_BANNER_IMAGE}
 				title='Your favorite movies, TV shows and persons will be displayed here'
 				text='Please login or register to be able to create your own collection'
 				className='min-h-[70vh] flex flex-col justify-end'
 			>
-				<Button className='md:!w-auto md:px-10' onClick={() => openLoginModal(showModal)}>
+				<Button
+					className='md:!w-auto md:px-10'
+					onClick={() => openLoginModal(showModal)}
+				>
 					Sign In
 				</Button>
 			</PageHero>
@@ -42,7 +48,10 @@ const GeneralCollectionPage = ({ collection, isFailed }: PropsType) => {
 
 	return (
 		<>
-			<PageHero imagePath={COLLECTION_PAGE_TOP_BANNER_IMAGE} title='My collection' />
+			<PageHero
+				imagePath={COLLECTION_PAGE_TOP_BANNER_IMAGE}
+				title='My collection'
+			/>
 			<GeneralUserCollection collection={collection} ownerId={userId} />
 		</>
 	)

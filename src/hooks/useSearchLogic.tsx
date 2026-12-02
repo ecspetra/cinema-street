@@ -4,7 +4,6 @@ import { useClickOutsideContainer } from '@/hooks/useClickOutsideContainer'
 import { ERROR_MESSAGES } from '@/constants/errorMessages'
 import { IItemCard } from '../../interfaces'
 
-// Waits for a pause in typing before searching
 const SEARCH_DELAY_MS = 500
 
 type SearchHookProps = {
@@ -64,15 +63,17 @@ const useSearchLogic = ({
 	useEffect(() => {
 		if (!trimmedQuery) return
 
-		// Aborting on cleanup means a slow, older response can never
-		// overwrite the results of a newer query
 		const abortController = new AbortController()
 
 		onOpenContainer()
 		setIsSearching(true)
 
 		const timeoutId = setTimeout(() => {
-			getResultsByPage(urlToFetchWithSearchQuery, 1, abortController.signal)
+			getResultsByPage(
+				urlToFetchWithSearchQuery,
+				1,
+				abortController.signal
+			)
 				.then(data => {
 					setResults(data.items)
 					setIsMoreDataAvailable(data.isMoreDataAvailable)

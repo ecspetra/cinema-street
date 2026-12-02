@@ -1,8 +1,5 @@
 import { useState } from 'react'
-import {
-	URL_TO_SEARCH,
-	URL_TO_SEARCH_LIST_ITEMS,
-} from '@/constants/linksToFetch'
+import { getDiscoverUrl, getSearchUrl } from '@/constants/linksToFetch'
 import HomePageSlider from '@/components/HomePageSlider'
 import ItemsListWrap from '@/components/List/ItemsListWrap'
 import Search from '@/app/components/UI/Search'
@@ -11,11 +8,8 @@ import ErrorScreen from '@/app/components/UI/Error/ErrorScreen'
 import { UserCollections } from '@/constants/enum'
 import { getHomePageData, IHomePageData } from '@/handlers/getHomePageData'
 
-const DEFAULT_URL = URL_TO_SEARCH_LIST_ITEMS.replace(
-	'{type}',
-	UserCollections.movie
-)
-const SEARCH_URL = URL_TO_SEARCH.replace('{fieldName}', 'multi')
+const DEFAULT_URL = getDiscoverUrl(UserCollections.movie)
+const SEARCH_URL = getSearchUrl('multi')
 
 type PropsType = { data: IHomePageData | null }
 
@@ -30,7 +24,9 @@ const HomePage = ({ data }: PropsType) => {
 		<>
 			<HomePageSlider itemsList={data.upcomingMovies} />
 			<Title>
-				{isDefaultList ? 'Popular movies' : `Search results for '${searchQuery}'`}
+				{isDefaultList
+					? 'Popular movies'
+					: `Search results for '${searchQuery}'`}
 			</Title>
 			<Search
 				collectionType={UserCollections.movie}
@@ -44,8 +40,11 @@ const HomePage = ({ data }: PropsType) => {
 			/>
 			<ItemsListWrap
 				itemsList={data.defaultMovies.items}
-				// Multi search mixes movies, TV shows and persons
-				collectionType={isDefaultList ? UserCollections.movie : UserCollections.basic}
+				collectionType={
+					isDefaultList
+						? UserCollections.movie
+						: UserCollections.basic
+				}
 				isMoreDataAvailable={data.defaultMovies.isMoreDataAvailable}
 				urlToFetchItems={urlToFetch}
 				isFeatured={isDefaultList}

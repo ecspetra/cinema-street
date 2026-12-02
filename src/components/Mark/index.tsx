@@ -6,17 +6,16 @@ import Title from '@/app/components/UI/Title/Title'
 import Button from '@/app/components/UI/Button'
 import Loader from '@/components/Loader'
 import useMark from '@/components/Mark/hooks/useMark'
-import { UserCollections } from '@/constants/enum'
+import { MediaCollectionType } from '@/constants/enum'
 
 const MAX_MARK = 10
 const MARKS = Array.from({ length: MAX_MARK }, (_, idx) => idx + 1)
 
 type PropsType = {
 	markedItemId: number
-	collectionType: UserCollections.movie | UserCollections.tv
+	collectionType: MediaCollectionType
 }
 
-// Ten stars to rate a movie or TV show
 const Mark: FC<PropsType> = ({ markedItemId, collectionType }) => {
 	const {
 		markValue,
@@ -25,9 +24,7 @@ const Mark: FC<PropsType> = ({ markedItemId, collectionType }) => {
 		isAuthReady,
 		saveMark,
 		removeMark,
-	} =
-		useMark(markedItemId, collectionType)
-	// The star under the pointer previews the mark
+	} = useMark(markedItemId, collectionType)
 	const [hoveredValue, setHoveredValue] = useState<number>(0)
 	const shownValue = hoveredValue || markValue
 
@@ -57,18 +54,17 @@ const Mark: FC<PropsType> = ({ markedItemId, collectionType }) => {
 							onMouseEnter={() => setHoveredValue(value)}
 							onFocus={() => setHoveredValue(value)}
 							onBlur={() => setHoveredValue(0)}
-							// Narrow on phones so ten stars fit in one row
 							className={classNames(
 								'w-7 h-10 sm:w-8 flex justify-center items-center duration-300',
-								value <= shownValue ? 'text-rose-500' : 'text-rose-900'
+								value <= shownValue
+									? 'text-rose-500'
+									: 'text-rose-900'
 							)}
 						>
 							<FontAwesomeIcon icon={faStar} />
 						</button>
 					))}
 				</div>
-				{/* Always takes its place, so the row does not grow or wrap when
-				    a mark is set or removed */}
 				<span
 					className={classNames(
 						'flex items-center gap-3 min-h-[40px]',
@@ -78,7 +74,9 @@ const Mark: FC<PropsType> = ({ markedItemId, collectionType }) => {
 					{isLoadingMark ? (
 						<Loader type='static' className='!w-auto' />
 					) : (
-						<span className='text-sm font-semibold w-5'>{markValue}</span>
+						<span className='text-sm font-semibold w-5'>
+							{markValue}
+						</span>
 					)}
 					<Button
 						onClick={removeMark}

@@ -2,8 +2,7 @@ import { FC } from 'react'
 import Tag from '@/components/Tag'
 import Title from '@/app/components/UI/Title/Title'
 import EmptyList from '@/components/List/EmptyList'
-import Button from '@/app/components/UI/Button'
-import Loader from '@/components/Loader'
+import FormActions from '@/app/components/UI/FormActions'
 import useTagList from '@/components/Tag/hooks/useTagList'
 import { ITag } from '../../../../interfaces'
 
@@ -56,14 +55,13 @@ const TagList: FC<PropsType> = ({
 				))}
 			</div>
 			{isEditTags && (
-				<div className='w-full flex flex-col sm:flex-row gap-2 mt-5'>
-					<Button onClick={saveChanges} disabled={isSaving}>
-						{isSaving ? <Loader type='static' /> : 'Save'}
-					</Button>
-					<Button context='filledDark' onClick={closeEditTagsForm}>
-						Cancel
-					</Button>
-				</div>
+				<FormActions
+					className='!mt-5'
+					submitLabel='Save'
+					isLoading={isSaving}
+					onSubmit={saveChanges}
+					onCancel={closeEditTagsForm}
+				/>
 			)}
 		</div>
 	)

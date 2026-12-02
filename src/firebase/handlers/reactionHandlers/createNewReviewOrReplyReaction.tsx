@@ -8,7 +8,6 @@ import {
 	ReactionType,
 } from '@/firebase/handlers/reactionHandlers/reactionPaths'
 
-// Adds a like or dislike and removes the opposite reaction in one update
 export const createNewReviewOrReplyReaction = async (
 	userId: string,
 	itemConfig: IReactionTarget & { reactionType: ReactionType }

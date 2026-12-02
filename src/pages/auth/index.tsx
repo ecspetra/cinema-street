@@ -10,7 +10,6 @@ const AuthPage = () => {
 	const router = useRouter()
 	const { isLoggedIn, isAuthReady } = useAuth()
 
-	// Signed-in visitors have nothing to do here
 	useEffect(() => {
 		if (isLoggedIn) router.replace('/')
 	}, [isLoggedIn, router])

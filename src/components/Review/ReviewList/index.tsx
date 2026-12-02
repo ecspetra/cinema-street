@@ -1,20 +1,18 @@
 import { FC } from 'react'
-import Title from '@/app/components/UI/Title/Title'
-import Button from '@/app/components/UI/Button'
+import Section from '@/components/Section'
+import ShowMoreButton from '@/components/List/ShowMoreButton'
 import EmptyList from '@/components/List/EmptyList'
 import ReviewCard from '@/components/Review/ReviewList/ReviewCard'
 import useReviewList from '@/components/Review/hooks/useReviewList'
-import usePagedItems from '@/components/Review/hooks/usePagedItems'
+import usePagedItems from '@/hooks/usePagedItems'
 import useScrollToTop from '@/hooks/useScrollToTop'
-import { UserCollections } from '@/constants/enum'
+import { UserCollections, MediaCollectionType } from '@/constants/enum'
 import { IReviewItemCard } from '../../../../interfaces'
 
 type PropsType = {
 	reviews: IReviewItemCard[]
-	// Movie or TV show page
-	collectionType?: UserCollections.movie | UserCollections.tv
+	collectionType?: MediaCollectionType
 	reviewedItemId?: number
-	// Collection or profile page
 	isCollectionList?: boolean
 	collectionOwnerId?: string
 }
@@ -32,8 +30,13 @@ const ReviewList: FC<PropsType> = ({
 			? { isCollectionList, collectionOwnerId }
 			: { isCollectionList, reviewedItemId, collectionType }
 	)
-	const { visibleItems, isShowMoreButton, buttonText, toggleVisibleItems, isCollapsing } =
-		usePagedItems(items, 3)
+	const {
+		visibleItems,
+		isShowMoreButton,
+		buttonText,
+		toggleVisibleItems,
+		isCollapsing,
+	} = usePagedItems(items, 3)
 	const { listRef, scrollToTop } = useScrollToTop(100)
 
 	if (!items.length) {
@@ -50,8 +53,7 @@ const ReviewList: FC<PropsType> = ({
 	}
 
 	return (
-		<section ref={listRef} className='section'>
-			<Title>Reviews</Title>
+		<Section ref={listRef} title='Reviews'>
 			<div className='flex flex-col gap-4'>
 				{visibleItems.map(item => (
 					<ReviewCard
@@ -67,19 +69,17 @@ const ReviewList: FC<PropsType> = ({
 					/>
 				))}
 				{isShowMoreButton && (
-					<Button
-						className='mx-auto'
-						context='empty'
+					<ShowMoreButton
 						onClick={() => {
 							if (isCollapsing) scrollToTop()
 							toggleVisibleItems()
 						}}
 					>
 						{buttonText}
-					</Button>
+					</ShowMoreButton>
 				)}
 			</div>
-		</section>
+		</Section>
 	)
 }
 

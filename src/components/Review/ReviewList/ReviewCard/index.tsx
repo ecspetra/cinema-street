@@ -10,31 +10,25 @@ import ReplyList from '@/components/Review/ReplyList'
 import ItemCardSmall from '@/components/List/ItemCardSmall'
 import useAuthorInfo from '@/components/Review/hooks/useAuthorInfo'
 import useReplyList from '@/components/Review/hooks/useReplyList'
-import useRemovableCard, {
-	CARD_FADE_MS,
-} from '@/components/Review/hooks/useRemovableCard'
+import useRemovableCard from '@/components/Review/hooks/useRemovableCard'
 import { useAuth } from '@/context/AuthProvider'
 import { removeReviewOrReply } from '@/firebase/handlers/reviewAndReplyHandlers/removeReviewOrReply'
-import { UserCollections } from '@/constants/enum'
-import { ORIGINAL_IMAGE_SRC } from '@/constants/images'
+import { UserCollections, MediaCollectionType } from '@/constants/enum'
+import { getTmdbImageUrl } from '@/constants/images'
+import { FADE_MS, FADE_TRANSITION } from '@/constants/transitions'
 import { IReviewItemCard } from '../../../../../interfaces'
 
 type PropsType = {
 	review: IReviewItemCard
-	collectionType: UserCollections.movie | UserCollections.tv
-	// Id of the movie or TV show whose page shows the review
+	collectionType: MediaCollectionType
 	defaultReviewedItemId?: number
-	// Collection pages show which movie the review is about
 	isShowReviewedItem?: boolean
 }
 
-// TMDB avatar paths are either a TMDB image or a full URL after a slash
-const getTMDBAvatar = (avatarPath?: string) => {
-	if (!avatarPath) return ''
-	if (avatarPath.startsWith('/http')) return avatarPath.slice(1)
-
-	return ORIGINAL_IMAGE_SRC.replace('{imageSrc}', avatarPath)
-}
+const getTMDBAvatar = (avatarPath?: string) =>
+	avatarPath?.startsWith('/http')
+		? avatarPath.slice(1)
+		: getTmdbImageUrl(avatarPath, 'original')
 
 const ReviewCard: FC<PropsType> = ({
 	review,
@@ -68,20 +62,26 @@ const ReviewCard: FC<PropsType> = ({
 	return (
 		<CSSTransition
 			in={isVisible}
-			timeout={CARD_FADE_MS}
-			classNames='fade'
+			timeout={FADE_MS}
+			classNames={FADE_TRANSITION}
 			nodeRef={cardRef}
 			unmountOnExit
 		>
-			<article ref={cardRef} className='review-card'>
+			<article
+				ref={cardRef}
+				className='relative flex flex-col gap-3.5 sm:gap-[18px] px-4 py-[18px] sm:px-[26px] sm:py-6 bg-gray-900 border border-white/10 rounded-lg'
+			>
 				{isCurrentUserItem && !isEditing && (
-					<CardMenu onEdit={() => setIsEditing(true)} onDelete={removeCard} />
+					<CardMenu
+						onEdit={() => setIsEditing(true)}
+						onDelete={removeCard}
+					/>
 				)}
 				{isShowReviewedItem && (
 					<ItemCardSmall
 						itemId={reviewedItemId}
 						collectionType={collectionType}
-						className='review-card__poster'
+						className='!w-[72px]'
 						isLink
 					/>
 				)}
@@ -94,8 +94,11 @@ const ReviewCard: FC<PropsType> = ({
 					/>
 				) : (
 					<>
-						<ReviewText content={content} className='review-card__text' />
-						<div className='review-card__footer'>
+						<ReviewText
+							content={content}
+							className='max-w-[70ch] pr-11 text-[15px] sm:text-[17px] font-light leading-[1.65] sm:leading-[1.75]'
+						/>
+						<div className='flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pt-4 border-t border-white/[0.12]'>
 							<CardAuthor
 								name={authorName}
 								photoURL={

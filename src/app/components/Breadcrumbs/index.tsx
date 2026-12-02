@@ -9,7 +9,6 @@ const Breadcrumbs = () => {
 	const [breadcrumbs, setBreadcrumbs] = useState<IBreadcrumb[]>([])
 
 	useEffect(() => {
-		// Ignore the result if the visitor has already moved on
 		let isCurrent = true
 
 		getBreadcrumbsList(asPath).then(list => {
@@ -33,7 +32,10 @@ const Breadcrumbs = () => {
 						<Fragment key={item.href}>
 							<li className='min-w-0 max-w-[60vw] truncate'>
 								{isLast ? (
-									<span aria-current='page' className='text-coral'>
+									<span
+										aria-current='page'
+										className='text-coral'
+									>
 										{item.label}
 									</span>
 								) : (
@@ -46,7 +48,10 @@ const Breadcrumbs = () => {
 								)}
 							</li>
 							{!isLast && (
-								<li aria-hidden='true' className='text-gray-500'>
+								<li
+									aria-hidden='true'
+									className='text-gray-500'
+								>
 									/
 								</li>
 							)}

@@ -33,8 +33,6 @@ const CollectionButton: FC<PropsType> = ({
 			disabled={isLoadingCollection}
 			ariaPressed={isCollectionItem}
 		>
-			{/* Both labels share one grid cell, so the button keeps the size of
-			    the longer one and nothing around it moves when it changes */}
 			<span className='grid'>
 				{labels.map(label => (
 					<span
@@ -46,7 +44,10 @@ const CollectionButton: FC<PropsType> = ({
 								'invisible'
 						)}
 					>
-						<FontAwesomeIcon icon={faHeart} className='mr-2 text-coral' />
+						<FontAwesomeIcon
+							icon={faHeart}
+							className='mr-2 text-coral'
+						/>
 						{label.text}
 					</span>
 				))}

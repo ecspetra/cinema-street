@@ -8,7 +8,6 @@ type PropsType = {
 	onDelete: () => void
 }
 
-// Edit and delete actions for the author's own review or reply
 const CardMenu: FC<PropsType> = ({ onEdit, onDelete }) => (
 	<Dropdown label='Review actions'>
 		<DropdownItem label='Edit' icon={faPenToSquare} onClick={onEdit} />

@@ -16,8 +16,10 @@ const NavLink: FC<PropsType> = ({ href, pathname, children }) => {
 			href={href}
 			aria-current={isActive ? 'page' : undefined}
 			className={classNames(
-				'site-nav__link',
-				isActive ? 'site-nav__link--active' : 'site-nav__link--idle'
+				'flex-none font-medium py-1 border-b-2 transition-colors duration-300 hover:text-white',
+				isActive
+					? 'text-white border-coral'
+					: 'text-white/80 border-transparent'
 			)}
 		>
 			{children}

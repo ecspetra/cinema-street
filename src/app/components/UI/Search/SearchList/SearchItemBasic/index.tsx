@@ -1,4 +1,5 @@
 import { FC } from 'react'
+import { getPopupOptionClassName } from '@/app/components/UI/Popup/popupClassNames'
 import { IItemCard, ITag } from '../../../../../../../interfaces'
 
 type PropsType = {
@@ -6,14 +7,18 @@ type PropsType = {
 	onSelect: (item: ITag) => void
 }
 
-const SearchItemBasic: FC<PropsType> = ({ item, onSelect }) => (
-	<button
-		type='button'
-		onClick={() => onSelect({ id: item.id, name: item.name ?? item.title })}
-		className='popup__option'
-	>
-		{item.name ?? item.title}
-	</button>
-)
+const SearchItemBasic: FC<PropsType> = ({ item, onSelect }) => {
+	const name = item.name ?? item.title
+
+	return (
+		<button
+			type='button'
+			onClick={() => onSelect({ id: item.id, name })}
+			className={getPopupOptionClassName()}
+		>
+			{name}
+		</button>
+	)
+}
 
 export default SearchItemBasic

@@ -9,7 +9,7 @@ import { ERROR_MESSAGES, isValidEmail } from '@/constants/errorMessages'
 import {
 	AUTH_PAGE,
 	COLLECTION_PAGE,
-	CURRENT_USER_COLLECTION_PAGE,
+	getCollectionLink,
 } from '@/constants/paths'
 
 const useLoginForm = () => {
@@ -37,13 +37,11 @@ const useLoginForm = () => {
 
 			if (router.pathname === AUTH_PAGE) {
 				await router.push('/')
-			} else if (router.pathname === COLLECTION_PAGE && auth.currentUser) {
-				await router.push(
-					CURRENT_USER_COLLECTION_PAGE.replace(
-						'{userId}',
-						auth.currentUser.uid
-					)
-				)
+			} else if (
+				router.pathname === COLLECTION_PAGE &&
+				auth.currentUser
+			) {
+				await router.push(getCollectionLink(auth.currentUser.uid))
 			}
 		} catch (error) {
 			form.setFormError(getErrorMessage(error))

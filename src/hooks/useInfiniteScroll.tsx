@@ -2,11 +2,8 @@ import { RefObject, useCallback, useEffect, useRef, useState } from 'react'
 import { getResultsByPage } from '@/handlers/getResultsByPage'
 import { mergeUniqueById } from '@/handlers/mergeUniqueById'
 
-// How close to the end of the container, in pixels, the next page is loaded
 const LOAD_THRESHOLD = 80
 
-// Loads the next page of a TMDB list when a scrollable container (vertical
-// list or horizontal reel) is scrolled to its end
 export const useInfiniteScroll = <T extends { id: number }>(
 	containerRef: RefObject<HTMLElement>,
 	initialItems: T[],
@@ -18,7 +15,6 @@ export const useInfiniteScroll = <T extends { id: number }>(
 	const [isLoading, setIsLoading] = useState<boolean>(false)
 	const pageRef = useRef<number>(1)
 	const isLoadingRef = useRef<boolean>(false)
-	// Responses for a list that has since been replaced are ignored
 	const listVersionRef = useRef<number>(0)
 
 	useEffect(() => {
@@ -65,7 +61,8 @@ export const useInfiniteScroll = <T extends { id: number }>(
 		if (!container || !hasMore) return
 
 		const handleScroll = () => {
-			const isHorizontal = container.scrollWidth > container.clientWidth + 1
+			const isHorizontal =
+				container.scrollWidth > container.clientWidth + 1
 			const remaining = isHorizontal
 				? container.scrollWidth -
 				  container.scrollLeft -

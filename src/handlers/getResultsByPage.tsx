@@ -1,7 +1,6 @@
 import { IFetchedResult, IItemCard } from '../../interfaces'
 import { createItemCard } from '@/handlers/createItemCard'
 
-// TMDB refuses pages above 500 even when total_pages is larger
 const TMDB_MAX_PAGE = 500
 
 export const getResultsByPage = async (

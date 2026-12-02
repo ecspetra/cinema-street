@@ -1,26 +1,25 @@
 import { FC } from 'react'
 
 type PropsType = {
-	// TMDB rating from 0 to 10, shown on a five star scale
 	rating: number
 }
 
-const Stars: FC<PropsType> = ({ rating }) => {
-	return (
+const STARS = '★★★★★'
+
+const Stars: FC<PropsType> = ({ rating }) => (
+	<span
+		role='img'
+		aria-label={`Rated ${rating.toFixed(1)} out of 10`}
+		className='relative inline-block whitespace-nowrap text-base leading-none tracking-[2px] text-white/25'
+	>
+		{STARS}
 		<span
-			role='img'
-			aria-label={`Rated ${rating.toFixed(1)} out of 10`}
-			className='relative inline-block whitespace-nowrap text-base leading-none tracking-[2px] text-white/25'
+			className='absolute inset-y-0 left-0 overflow-hidden text-white'
+			style={{ width: `${rating * 10}%` }}
 		>
-			★★★★★
-			<span
-				className='absolute inset-y-0 left-0 overflow-hidden text-white'
-				style={{ width: `${rating * 10}%` }}
-			>
-				★★★★★
-			</span>
+			{STARS}
 		</span>
-	)
-}
+	</span>
+)
 
 export default Stars

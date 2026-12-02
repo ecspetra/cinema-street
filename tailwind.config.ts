@@ -2,14 +2,11 @@ import type { Config } from 'tailwindcss'
 
 const config: Config = {
 	content: [
-		// Class names also live in hooks and handlers (modals, for example)
 		'./src/**/*.{js,ts,jsx,tsx,mdx}',
 		'./node_modules/react-tailwindcss-datepicker/dist/index.esm.js',
 	],
 	theme: {
 		extend: {
-			// Dusk palette. The app's components already use the rose and gray
-			// scales, so remapping them here restyles every page at once.
 			colors: {
 				rose: {
 					500: '#ff485a',
@@ -27,10 +24,21 @@ const config: Config = {
 					950: '#000000',
 				},
 				coral: { DEFAULT: '#ff485a', light: '#ff6b79', ink: '#16050a' },
-				dusk: { DEFAULT: '#251e40', blue: '#576cc5', violet: '#736bc1' },
+				dusk: {
+					DEFAULT: '#251e40',
+					blue: '#576cc5',
+					violet: '#736bc1',
+				},
+				logo: '#e11d48',
 			},
-			// Softer corners across the app: controls and images use the
-			// default, larger surfaces use lg, pills use 3xl
+			fontFamily: {
+				sans: ['Montserrat', 'sans-serif'],
+				logo: ['Manrope', 'sans-serif'],
+			},
+			spacing: {
+				header: 'var(--header-height)',
+				gutter: 'var(--gutter)',
+			},
 			borderRadius: {
 				DEFAULT: '10px',
 				md: '10px',
@@ -42,13 +50,20 @@ const config: Config = {
 				sm: ['0.875rem', { lineHeight: '1.4rem' }],
 				base: ['0.9375rem', { lineHeight: '1.7' }],
 			},
-			screens: {
-				md: '768px',
-				lg: '1024px',
-				xl: '1280px',
+			backgroundImage: {
+				wash: 'linear-gradient(180deg, #000000 0%, rgb(37 30 64 / 0.3) 34%, #000000 68%, #000000 100%)',
+			},
+			boxShadow: {
+				popup: '0 18px 40px rgb(0 0 0 / 0.6)',
+				poster: '0 24px 48px rgb(0 0 0 / 0.55)',
+			},
+			gridTemplateColumns: {
+				cards: 'repeat(auto-fill, minmax(170px, 1fr))',
+				nav: '1fr auto 1fr',
 			},
 		},
 	},
 	plugins: [],
 }
+
 export default config

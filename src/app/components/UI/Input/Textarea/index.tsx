@@ -1,6 +1,11 @@
 import { ChangeEvent, FC } from 'react'
 import classNames from 'classnames'
 import Error from '@/app/components/UI/Error'
+import {
+	FIELD_ERROR_CLASS_NAME,
+	FIELD_FRAME_CLASS_NAME,
+	FIELD_TEXT_CLASS_NAME,
+} from '@/app/components/UI/Input/fieldClassNames'
 
 type PropsType = {
 	id: string
@@ -34,9 +39,11 @@ const Textarea: FC<PropsType> = ({
 			rows={6}
 			aria-invalid={!!error}
 			className={classNames(
-				'w-full bg-transparent rounded p-4 text-base border border-white/20 hover:border-white focus:border-white duration-300 resize-y outline-none block',
+				'block w-full p-4 bg-transparent resize-y outline-none focus:border-white',
+				FIELD_FRAME_CLASS_NAME,
+				FIELD_TEXT_CLASS_NAME,
 				className,
-				error && '!border-rose-600'
+				error && FIELD_ERROR_CLASS_NAME
 			)}
 			placeholder={placeholder}
 		/>

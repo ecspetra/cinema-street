@@ -3,14 +3,20 @@ import Link from 'next/link'
 import classNames from 'classnames'
 import Image from '@/components/Images/Image'
 import defaultUserImage from '@/app/assets/images/default-user-image.svg'
-import { PROFILE_PAGE } from '@/constants/paths'
+import { getProfileLink } from '@/constants/paths'
 
 type PropsType = {
 	photoURL: string
 	isLinkToProfile?: boolean
 	userId?: string
 	alt?: string
+	size?: 'sm' | 'md'
 	className?: string
+}
+
+const SIZE_CLASS_NAMES = {
+	sm: '!w-8 !h-8',
+	md: '!w-8 !h-8 md:!w-10 md:!h-10',
 }
 
 const ProfileIconSmall: FC<PropsType> = ({
@@ -18,12 +24,14 @@ const ProfileIconSmall: FC<PropsType> = ({
 	isLinkToProfile = false,
 	userId,
 	alt = '',
+	size = 'md',
 	className,
 }) => {
 	const profileIcon = (
 		<Image
 			className={classNames(
-				'aspect-square !w-8 !h-8 md:!w-10 md:!h-10 mr-3 !rounded-full flex-none',
+				'!aspect-square !rounded-full flex-none mr-3',
+				SIZE_CLASS_NAMES[size],
 				className
 			)}
 			src={photoURL}
@@ -36,7 +44,7 @@ const ProfileIconSmall: FC<PropsType> = ({
 
 	return (
 		<Link
-			href={PROFILE_PAGE.replace('{userId}', userId)}
+			href={getProfileLink(userId)}
 			aria-label={alt ? `${alt}'s profile` : 'Profile'}
 			className='flex-none rounded-full'
 		>

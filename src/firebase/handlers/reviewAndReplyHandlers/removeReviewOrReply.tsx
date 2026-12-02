@@ -8,7 +8,6 @@ import {
 	IReviewLocation,
 } from '@/firebase/handlers/reviewAndReplyHandlers/reviewPaths'
 
-// Paths of the replies to a review, so they are removed together with it
 const getReplyPaths = async (
 	repliesPath: string,
 	reviewId: string
@@ -48,7 +47,10 @@ export const removeReviewOrReply = async (
 		const replyPaths = (
 			await Promise.all([
 				getReplyPaths(getItemReviewsPath(repliesLocation), itemId),
-				getReplyPaths(getUserReviewsPath(userId, repliesLocation), itemId),
+				getReplyPaths(
+					getUserReviewsPath(userId, repliesLocation),
+					itemId
+				),
 			])
 		).flat()
 

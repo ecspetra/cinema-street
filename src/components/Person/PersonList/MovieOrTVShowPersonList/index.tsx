@@ -1,8 +1,8 @@
 import { FC } from 'react'
-import Title from '@/app/components/UI/Title/Title'
+import Section from '@/components/Section'
 import EmptyList from '@/components/List/EmptyList'
-import ItemCard from '@/components/List/ItemCard'
-import ShowAllButton from '@/components/List/ShowAllButton'
+import ItemCardGrid from '@/components/List/ItemCardGrid'
+import ShowMoreButton from '@/components/List/ShowMoreButton'
 import useItemsToShow from '@/hooks/useItemsToShow'
 import { UserCollections } from '@/constants/enum'
 import { IItemCard } from '../../../../../interfaces'
@@ -12,31 +12,30 @@ type PropsType = {
 	title: string
 }
 
-// Cast or crew of a movie or TV show
 const MovieOrTVShowPersonList: FC<PropsType> = ({ itemsList, title }) => {
-	const { itemsToShow, toggleItemsToShow, isShowMoreButton, buttonText, listRef } =
-		useItemsToShow(itemsList, 8)
+	const {
+		itemsToShow,
+		toggleItemsToShow,
+		isShowMoreButton,
+		buttonText,
+		listRef,
+	} = useItemsToShow(itemsList, 8)
 
 	if (!itemsList.length) return <EmptyList title={title} />
 
 	return (
-		<section ref={listRef} className='section'>
-			<Title>{title}</Title>
-			<div className='card-grid'>
-				{itemsToShow.map(item => (
-					<ItemCard
-						key={item.id}
-						item={item}
-						isShowButton={false}
-						collectionType={UserCollections.person}
-						isShowRole
-					/>
-				))}
-			</div>
+		<Section ref={listRef} title={title}>
+			<ItemCardGrid
+				items={itemsToShow}
+				collectionType={UserCollections.person}
+				cardOptions={{ isShowButton: false, isShowRole: true }}
+			/>
 			{isShowMoreButton && (
-				<ShowAllButton onClick={toggleItemsToShow}>{buttonText}</ShowAllButton>
+				<ShowMoreButton className='mt-8' onClick={toggleItemsToShow}>
+					{buttonText}
+				</ShowMoreButton>
 			)}
-		</section>
+		</Section>
 	)
 }
 

@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react'
 import useScrollToTop from '@/hooks/useScrollToTop'
 
-// Time for the smooth scroll back to the list before it collapses
 const COLLAPSE_DELAY_MS = 600
 
-// Shows the first few items of a list with a button to show all of them
 const useItemsToShow = <T,>(
 	items: T[],
 	initialItemsLength: number,
@@ -13,7 +11,6 @@ const useItemsToShow = <T,>(
 	const [isExpanded, setIsExpanded] = useState<boolean>(false)
 	const { listRef, scrollToTop } = useScrollToTop(scrollOffset)
 
-	// A new list starts collapsed
 	useEffect(() => setIsExpanded(false), [items])
 
 	const toggleItemsToShow = () => {

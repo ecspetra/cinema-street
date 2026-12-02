@@ -12,7 +12,6 @@ import { createNewFriend } from '@/firebase/handlers/friendHandlers/createNewFri
 import { removeFriend } from '@/firebase/handlers/friendHandlers/removeFriend'
 import { checkIfUserExistsInFriendsCollection } from '@/firebase/handlers/friendHandlers/checkIfUserExistsInFriendsCollection'
 
-// Friendship between the signed-in user and the user whose profile is open
 export const useFriendsCollection = (profileUserId: string | undefined) => {
 	const [isFriend, setIsFriend] = useState<boolean>(false)
 	const [isLoadingFriends, setIsLoadingFriends] = useState<boolean>(true)

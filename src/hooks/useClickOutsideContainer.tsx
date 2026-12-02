@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState, RefObject } from 'react'
 
-// Open state for a popup that closes on a click outside it or on Escape
 export const useClickOutsideContainer = (ref: RefObject<HTMLElement>) => {
 	const [isOpen, setIsOpen] = useState<boolean>(false)
 

@@ -4,7 +4,6 @@ import { onChildAdded, onChildRemoved, ref } from 'firebase/database'
 import { database } from '@/firebase/config'
 import { getUserProfileInfo } from '@/firebase/handlers/profileHandlers/getUserProfileInfo'
 
-// Keeps a user's friend list in sync with the database
 export const userFriendsListener = (
 	userId: string,
 	setFriends: Dispatch<SetStateAction<IUserRecord[]>>
@@ -15,7 +14,6 @@ export const userFriendsListener = (
 		const friendId: string = snapshot.val()
 		const friend = await getUserProfileInfo(friendId)
 
-		// Deleted accounts have no profile to show
 		if (!friend?.info) return
 
 		setFriends(prevFriends =>

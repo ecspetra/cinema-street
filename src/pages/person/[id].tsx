@@ -23,8 +23,9 @@ const PersonPage = ({ data }: PropsType) => {
 				personInfo={info}
 				personImages={images}
 				backdropPath={
-					[...movies.items, ...tvShows.items].find(item => item.backdrop_path)
-						?.backdrop_path
+					[...movies.items, ...tvShows.items].find(
+						item => item.backdrop_path
+					)?.backdrop_path
 				}
 			/>
 			<ItemsListWrap

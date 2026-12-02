@@ -1,7 +1,7 @@
 import { fetchItemData } from '@/handlers/fetchItemData'
 import { URL_TO_FETCH_MOVIES_WITH_PERSONS } from '@/constants/linksToFetch'
 import { getResultsByPage } from '@/handlers/getResultsByPage'
-import { UserCollections } from '@/constants/enum'
+import { UserCollections, MediaCollectionType } from '@/constants/enum'
 import {
 	IFetchedResult,
 	IItemCard,
@@ -17,7 +17,7 @@ export interface IPersonPageData {
 }
 
 export const getUrlToFetchItemsWithPerson = (
-	type: UserCollections.movie | UserCollections.tv,
+	type: MediaCollectionType,
 	personId: string
 ) =>
 	URL_TO_FETCH_MOVIES_WITH_PERSONS.replace('{type}', type).replace(

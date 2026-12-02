@@ -3,7 +3,6 @@ import { push, ref, set } from 'firebase/database'
 import { database } from '@/firebase/config'
 import { invalidateMarksCache } from '@/firebase/handlers/markHandlers/getMarkForMovieOrTVShow'
 
-// Saves a mark, replacing the user's previous mark for the same item
 export const createNewMarkForMovieOrTVShow = async (
 	markData: IMark,
 	userId: string,

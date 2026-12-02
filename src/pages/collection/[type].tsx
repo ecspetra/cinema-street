@@ -26,7 +26,10 @@ const SpecificCollectionPage = ({ collectionType, itemsList }: PropsType) => {
 
 	return (
 		<>
-			<PageHero imagePath={COLLECTION_PAGE_TOP_BANNER_IMAGE} title='My collection' />
+			<PageHero
+				imagePath={COLLECTION_PAGE_TOP_BANNER_IMAGE}
+				title='My collection'
+			/>
 			<SpecificCollectionItemsList
 				key={collectionType}
 				collectionType={collectionType}

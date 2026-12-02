@@ -1,4 +1,22 @@
-import { URL_TO_SEARCH } from '@/constants/linksToFetch'
+import { getSearchUrl } from '@/constants/linksToFetch'
+
+export enum UserCollections {
+	movie = 'movie',
+	tv = 'tv',
+	person = 'person',
+	reviews = 'reviews',
+	replies = 'replies',
+	marks = 'marks',
+	users = 'users',
+	basic = 'basic',
+	friends = 'friends',
+}
+
+export type MediaCollectionType = UserCollections.movie | UserCollections.tv
+
+export type ItemCollectionType = MediaCollectionType | UserCollections.person
+
+export type SearchCollectionType = ItemCollectionType | UserCollections.basic
 
 export interface ISortOption {
 	label: string
@@ -10,16 +28,15 @@ const sortDirections = (label: string, field: string): ISortOption[] => [
 	{ label: `${label}: low to high`, value: `${field}.asc` },
 ]
 
-// TMDB accepts different sort fields for movies and TV shows
-export const SORT_OPTIONS: Record<'movie' | 'tv', ISortOption[]> = {
-	movie: [
+export const SORT_OPTIONS: Record<MediaCollectionType, ISortOption[]> = {
+	[UserCollections.movie]: [
 		...sortDirections('Popularity', 'popularity'),
 		...sortDirections('Release date', 'primary_release_date'),
 		...sortDirections('Revenue', 'revenue'),
 		...sortDirections('Vote average', 'vote_average'),
 		...sortDirections('Vote count', 'vote_count'),
 	],
-	tv: [
+	[UserCollections.tv]: [
 		...sortDirections('Popularity', 'popularity'),
 		...sortDirections('First air date', 'first_air_date'),
 		...sortDirections('Vote average', 'vote_average'),
@@ -38,26 +55,16 @@ export enum FilterFields {
 	with_keywords = 'Keyword',
 }
 
-// Filter fields that pick their values through a search box
-export type FilterSearchField = 'with_people' | 'with_companies' | 'with_keywords'
+export type FilterSearchField =
+	| 'with_people'
+	| 'with_companies'
+	| 'with_keywords'
 
-const getSearchUrl = (field: FilterSearchField) =>
-	URL_TO_SEARCH.replace('{fieldName}', FilterFields[field].toLowerCase())
+const getFilterSearchUrl = (field: FilterSearchField) =>
+	getSearchUrl(FilterFields[field].toLowerCase())
 
 export const FilterUrlToSearchMap: Record<FilterSearchField, string> = {
-	with_people: getSearchUrl('with_people'),
-	with_companies: getSearchUrl('with_companies'),
-	with_keywords: getSearchUrl('with_keywords'),
-}
-
-export enum UserCollections {
-	movie = 'movie',
-	tv = 'tv',
-	person = 'person',
-	reviews = 'reviews',
-	replies = 'replies',
-	marks = 'marks',
-	users = 'users',
-	basic = 'basic',
-	friends = 'friends',
+	with_people: getFilterSearchUrl('with_people'),
+	with_companies: getFilterSearchUrl('with_companies'),
+	with_keywords: getFilterSearchUrl('with_keywords'),
 }
