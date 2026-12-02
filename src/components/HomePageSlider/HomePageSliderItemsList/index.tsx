@@ -1,4 +1,5 @@
 import { FC, useRef } from 'react'
+import Image from 'next/image'
 import classNames from 'classnames'
 import Loader from '@/components/Loader'
 import defaultMovieImage from '@/app/assets/images/default-movie-image.svg'
@@ -48,13 +49,15 @@ const HomePageSliderItemsList: FC<PropsType> = ({
 						onClick={() => onSelectItem(item)}
 						className='group flex-none snap-start w-[min(70vw,260px)] md:w-[clamp(200px,15vw,290px)] text-left focus-visible:outline-none'
 					>
-						<img
+						<Image
 							src={
 								getTmdbImageUrl(item.backdrop_path, 'slider') ||
 								defaultMovieImage.src
 							}
 							alt=''
-							loading='lazy'
+							width={290}
+							height={163}
+							sizes='(min-width: 768px) 290px, 70vw'
 							className={classNames(
 								'w-full aspect-video object-cover rounded bg-gray-800 duration-300 outline-2 -outline-offset-2 group-focus-visible:outline group-focus-visible:outline-white group-focus-visible:opacity-100',
 								isSelected

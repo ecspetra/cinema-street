@@ -68,6 +68,7 @@ const ImagesSlider: FC<PropsType> = ({
 				className={aspectClassName}
 				src={getTmdbImageUrl(images[currentIdx].file_path, 'original')}
 				defaultImage={defaultMovieImage}
+				sizes='100vw'
 				alt={`Image ${currentIdx + 1} of ${imagesCount}`}
 			/>
 			{imagesCount > 1 && (

@@ -13,9 +13,14 @@ const TMDB_IMAGE_SIZES = {
 	slider: 'w500',
 }
 
+const TMDB_IMAGE_URL = 'https://image.tmdb.org/t/p/'
+
 export type TmdbImageSize = keyof typeof TMDB_IMAGE_SIZES
 
 export const getTmdbImageUrl = (
 	path: string | null | undefined,
 	size: TmdbImageSize
-) => (path ? `https://image.tmdb.org/t/p/${TMDB_IMAGE_SIZES[size]}${path}` : '')
+) => (path ? `${TMDB_IMAGE_URL}${TMDB_IMAGE_SIZES[size]}${path}` : '')
+
+export const isOptimizableImage = (src: string) =>
+	src.startsWith('/') || src.startsWith(TMDB_IMAGE_URL)
