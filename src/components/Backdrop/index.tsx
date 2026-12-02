@@ -1,4 +1,5 @@
 import { FC } from 'react'
+import Image from 'next/image'
 import classNames from 'classnames'
 
 type PropsType = {
@@ -9,14 +10,14 @@ type PropsType = {
 const Backdrop: FC<PropsType> = ({ src, imageClassName }) => (
 	<div className='absolute inset-0 -z-10 overflow-hidden'>
 		{src && (
-			<img
+			<Image
 				key={src}
 				src={src}
 				alt=''
-				className={classNames(
-					'w-full h-full object-cover',
-					imageClassName
-				)}
+				fill
+				priority
+				sizes='100vw'
+				className={classNames('object-cover', imageClassName)}
 			/>
 		)}
 		<div className='absolute inset-0 bg-wash' />

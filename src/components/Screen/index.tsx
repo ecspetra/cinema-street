@@ -1,4 +1,5 @@
 import { FC, ReactNode } from 'react'
+import Image from 'next/image'
 import Backdrop from '@/components/Backdrop'
 import ScreenTabs, { IScreenTab } from '@/components/Screen/ScreenTabs'
 
@@ -25,9 +26,13 @@ const Screen: FC<PropsType> = ({
 		<Backdrop src={backdropSrc} imageClassName='object-[center_18%]' />
 		<div className='flex flex-col md:flex-row md:items-start gap-6 md:gap-10 pt-[calc(var(--header-height)+60px)] md:pt-[clamp(170px,26vh,340px)]'>
 			{posterSrc && (
-				<img
+				<Image
 					src={posterSrc}
 					alt={posterAlt}
+					width={250}
+					height={375}
+					priority
+					sizes='(min-width: 1024px) 250px, (min-width: 768px) 220px, 128px'
 					className='w-32 md:w-[220px] lg:w-[250px] flex-none aspect-[2/3] object-cover rounded-lg bg-gray-800 shadow-poster'
 				/>
 			)}

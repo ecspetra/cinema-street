@@ -1,4 +1,5 @@
 import { FC } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
 import ButtonLink from '@/app/components/UI/Button/ButtonLink'
 import ItemCollectionButton from '@/app/components/UI/Button/ItemCollectionButton'
@@ -72,7 +73,7 @@ const HomeScreen: FC<PropsType> = ({ movie }) => {
 										)}
 										className='flex items-center gap-3 text-sm hover:text-coral-light duration-300'
 									>
-										<img
+										<Image
 											src={
 												getTmdbImageUrl(
 													person.profile_path,
@@ -80,6 +81,8 @@ const HomeScreen: FC<PropsType> = ({ movie }) => {
 												) || defaultUserImage.src
 											}
 											alt=''
+											width={40}
+											height={40}
 											className='w-10 h-10 flex-none rounded-full object-cover bg-gray-800'
 										/>
 										<span className='truncate'>
@@ -109,11 +112,13 @@ const HomeScreen: FC<PropsType> = ({ movie }) => {
 			content: stills.length ? (
 				<div className='grid grid-cols-2 md:grid-cols-4 gap-2 max-w-[1200px]'>
 					{stills.map(still => (
-						<img
+						<Image
 							key={still.file_path}
 							src={getTmdbImageUrl(still.file_path, 'slider')}
 							alt={`Still from ${info.title}`}
-							loading='lazy'
+							width={500}
+							height={281}
+							sizes='(min-width: 768px) 25vw, 50vw'
 							className='w-full aspect-video object-cover rounded'
 						/>
 					))}

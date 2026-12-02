@@ -1,4 +1,5 @@
 import { FC } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
 import defaultMovieImage from '@/app/assets/images/default-movie-image.svg'
 import defaultUserImage from '@/app/assets/images/default-user-image.svg'
@@ -30,7 +31,7 @@ const SearchItemLink: FC<PropsType> = ({ item, collectionType, onClick }) => {
 			onClick={onClick}
 			className={getPopupOptionClassName({ className: '!gap-4 !p-2' })}
 		>
-			<img
+			<Image
 				src={
 					getTmdbImageUrl(
 						item.poster_path ?? item.profile_path,
@@ -38,7 +39,8 @@ const SearchItemLink: FC<PropsType> = ({ item, collectionType, onClick }) => {
 					) || defaultImage.src
 				}
 				alt=''
-				loading='lazy'
+				width={64}
+				height={96}
 				className='w-12 h-[72px] md:w-16 md:h-24 flex-none object-cover rounded bg-gray-800'
 			/>
 			<span className='flex flex-col min-w-0'>
