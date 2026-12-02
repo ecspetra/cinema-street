@@ -2,46 +2,24 @@ import { CURRENT_USER_COLLECTION_PAGE } from '@/constants/paths'
 import { IGeneralCollection } from '../../interfaces'
 import { getUserCollection } from '@/handlers/getUserCollection'
 
+// Returns null when there is nothing to show yet: the visitor is signed out,
+// or is being redirected to their own collection
 export const getGeneralCollectionPage = async (
-	userIdFromUrl: string,
+	userIdFromUrl: string | undefined,
 	userId: string | undefined,
 	redirect: (url: string) => void
 ): Promise<IGeneralCollection | null> => {
-	const isUserIdNotPresented = !userId
+	if (!userId) return null
 
-	if (isUserIdNotPresented) {
-		return null
-	}
-
-	const isUserIdFromUrlNotPresented = !userIdFromUrl
-
-	if (isUserIdFromUrlNotPresented) {
+	if (!userIdFromUrl) {
 		redirect(CURRENT_USER_COLLECTION_PAGE.replace('{userId}', userId))
 		return null
 	}
 
-	const areUserIdsPresentedButDifferent = userId !== userIdFromUrl
-
-	if (areUserIdsPresentedButDifferent) {
+	if (userId !== userIdFromUrl) {
 		redirect('/404')
 		return null
 	}
 
-	try {
-		const generalCollection = await getUserCollection(userIdFromUrl)
-
-		if (!generalCollection) {
-			return null
-		}
-
-		return {
-			collectionMovies: generalCollection.collectionMovies,
-			collectionTVShows: generalCollection.collectionTVShows,
-			collectionPersons: generalCollection.collectionPersons,
-			allCollectionReviews: generalCollection.allCollectionReviews,
-			collectionMarks: generalCollection.collectionMarks,
-		}
-	} catch (error) {
-		throw error
-	}
+	return getUserCollection(userIdFromUrl)
 }

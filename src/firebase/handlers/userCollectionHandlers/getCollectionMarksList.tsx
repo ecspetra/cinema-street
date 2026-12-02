@@ -3,34 +3,27 @@ import { UserCollections } from '@/constants/enum'
 import { database } from '@/firebase/config'
 import { IMark } from '../../../../interfaces'
 
+const getMarks = async (
+	userId: string,
+	markedItemType: UserCollections.movie | UserCollections.tv
+): Promise<IMark[]> => {
+	const snapshot = await get(
+		ref(database, `users/${userId}/collection/marks/${markedItemType}`)
+	)
+	const marks: IMark[] = []
+
+	snapshot.forEach(childSnapshot => {
+		marks.push(childSnapshot.val())
+	})
+
+	return marks
+}
+
 export const getCollectionMarksList = async (userId: string) => {
-	try {
-		const getMarks = async (
-			markedItemType: UserCollections.movie | UserCollections.tv
-		) => {
-			let items: IMark[] = []
-			const collectionPathForMarksList = `users/${userId}/collection/marks/${markedItemType}`
-			const collectionRefForMarksList = ref(
-				database,
-				collectionPathForMarksList
-			)
-			const snapshot = await get(collectionRefForMarksList)
+	const [movieMarks, tvMarks] = await Promise.all([
+		getMarks(userId, UserCollections.movie),
+		getMarks(userId, UserCollections.tv),
+	])
 
-			if (snapshot.exists()) {
-				snapshot.forEach(childSnapshot => {
-					const item = childSnapshot.val()
-					items.push(item)
-				})
-			}
-
-			return items
-		}
-
-		const movieMarks = await getMarks(UserCollections.movie)
-		const tvMarks = await getMarks(UserCollections.tv)
-
-		return [...movieMarks, ...tvMarks]
-	} catch (error) {
-		throw error
-	}
+	return [...movieMarks, ...tvMarks]
 }

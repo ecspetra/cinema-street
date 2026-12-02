@@ -1,41 +1,45 @@
-import { FC, useState } from 'react'
-import { getDefaultImage } from '@/handlers/getDefaultImage'
-import Loader from '../../../components/Loader'
+import { FC, useEffect, useRef, useState } from 'react'
 import classNames from 'classnames'
+import Loader from '@/components/Loader'
 import { IDefaultImage } from '../../../../interfaces'
 
 type PropsType = {
 	src: string
 	defaultImage: IDefaultImage
+	alt?: string
 	className?: string
-	loaderClassName?: string
 }
 
-const Image: FC<PropsType> = ({
-	src,
-	defaultImage,
-	className,
-	loaderClassName,
-}) => {
-	const [isLoading, setIsLoading] = useState<boolean>(true)
+// Image with a loading state that falls back to a placeholder when the source
+// is missing or fails to load
+const Image: FC<PropsType> = ({ src, defaultImage, alt = '', className }) => {
+	const [failedSrc, setFailedSrc] = useState<string | null>(null)
+	const [loadedSrc, setLoadedSrc] = useState<string | null>(null)
+	const imageSrc = src && failedSrc !== src ? src : defaultImage.src
+	const imageRef = useRef<HTMLImageElement | null>(null)
+
+	// A cached image can finish loading before React attaches onLoad
+	useEffect(() => {
+		if (imageRef.current?.complete) setLoadedSrc(imageSrc)
+	}, [imageSrc])
 
 	return (
 		<span
 			className={classNames(
-				className,
-				'relative block aspect-[2/3] w-full overflow-hidden'
+				'relative block aspect-[2/3] w-full overflow-hidden rounded',
+				className
 			)}
 		>
 			<img
-				onError={event => getDefaultImage(event, defaultImage)}
-				onLoad={() => {
-					setIsLoading(false)
-				}}
-				src={src}
-				alt='image'
+				ref={imageRef}
+				src={imageSrc}
+				alt={alt}
+				loading='lazy'
+				onLoad={() => setLoadedSrc(imageSrc)}
+				onError={() => setFailedSrc(src)}
 				className='block object-cover w-full h-full'
 			/>
-			{isLoading && <Loader className={loaderClassName} />}
+			{loadedSrc !== imageSrc && <Loader />}
 		</span>
 	)
 }

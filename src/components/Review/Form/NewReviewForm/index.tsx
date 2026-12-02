@@ -1,156 +1,123 @@
-import {
-	FC,
-	FormEvent,
-	useEffect,
-	useState,
-	Dispatch,
-	SetStateAction,
-} from 'react'
-import Textarea from '../../../../app/components/UI/Input/Textarea'
-import Title from '../../../../app/components/UI/Title/Title'
-import Button from '../../../../app/components/UI/Button'
+import { FC, FormEvent, useState } from 'react'
 import { uuidv4 } from '@firebase/util'
 import moment from 'moment'
-import { openLoginModal } from '@/handlers/handleModals'
-import { useModal } from '@/context/ModalProvider'
-import { ERROR_MESSAGES } from '@/constants/errorMessages'
-import { IReviewItemCard } from '../../../../../interfaces'
+import Textarea from '@/app/components/UI/Input/Textarea'
+import Title from '@/app/components/UI/Title/Title'
+import Button from '@/app/components/UI/Button'
 import Loader from '@/components/Loader'
-import { UserCollections } from '@/constants/enum'
+import { useAuth } from '@/context/AuthProvider'
+import { useModal } from '@/context/ModalProvider'
+import { openLoginModal, showErrorNotification } from '@/handlers/handleModals'
 import { createReviewOrReply } from '@/firebase/handlers/reviewAndReplyHandlers/createReviewOrReply'
+import { ERROR_MESSAGES } from '@/constants/errorMessages'
+import { UserCollections } from '@/constants/enum'
+import { IReviewItemCard } from '../../../../../interfaces'
 
 type PropsType = {
 	reviewedItemId: number
 	reviewedItemCollectionType: UserCollections.movie | UserCollections.tv
-	userId: string
-	reviewAuthorId?: string
-	reviewId?: string
-	replyToUser?: string
-	isReplyItem?: boolean
-	onFormClose?: Dispatch<SetStateAction<boolean>>
+	// Set when the form answers a review
+	reply?: {
+		reviewId: string
+		reviewAuthorId?: string
+		replyToUser: string
+		onClose: () => void
+	}
 }
 
 const NewReviewForm: FC<PropsType> = ({
 	reviewedItemId,
 	reviewedItemCollectionType,
-	userId,
-	reviewAuthorId,
-	reviewId,
-	replyToUser,
-	isReplyItem = false,
-	onFormClose,
+	reply,
 }) => {
-	const [isLoading, setIsLoading] = useState<boolean>(false)
-	const [textareaValue, setTextareaValue] = useState<string>('')
+	const [content, setContent] = useState<string>('')
 	const [error, setError] = useState<string>('')
+	const [isLoading, setIsLoading] = useState<boolean>(false)
+	const { userId } = useAuth()
 	const { showModal } = useModal()
-	const buttonText = isLoading ? (
-		<Loader type='static' />
-	) : (
-		<>{`${isReplyItem ? 'Submit reply' : 'Submit review'}`}</>
-	)
-
-	const handleTextareaChange = (newValue: string) => {
-		setTextareaValue(newValue)
-		setError('')
-	}
-
-	const handleCloseForm = () => {
-		onFormClose && onFormClose(false)
-	}
+	const formId = reply ? `reply-${reply.reviewId}` : `review-${reviewedItemId}`
 
 	const handleSubmit = async (event: FormEvent) => {
 		event.preventDefault()
-		setIsLoading(true)
 
-		if (textareaValue.trim() !== '') {
-			if (userId) {
-				setError('')
-
-				let newItem: IReviewItemCard
-
-				if (isReplyItem) {
-					newItem = {
-						...(reviewAuthorId !== undefined && {
-							reviewAuthorId: reviewAuthorId,
-						}),
-						reviewedItemId: reviewedItemId,
-						replyToUser: replyToUser,
-						reviewId: reviewId,
-						id: uuidv4(),
-						content: textareaValue,
-						created_at: moment().format(),
-						authorId: userId,
-						reviewedItemCollectionType: reviewedItemCollectionType,
-					}
-				} else {
-					newItem = {
-						reviewedItemId: reviewedItemId,
-						id: uuidv4(),
-						content: textareaValue,
-						created_at: moment().format(),
-						authorId: userId,
-						reviewedItemCollectionType: reviewedItemCollectionType,
-					}
-				}
-
-				const itemConfig = {
-					newItem,
-					reviewedItemId,
-					collectionType: isReplyItem
-						? UserCollections.replies
-						: (UserCollections.reviews as
-								| UserCollections.reviews
-								| UserCollections.replies),
-					reviewedItemCollectionType,
-				}
-
-				await createReviewOrReply(userId, itemConfig)
-				setTextareaValue('')
-
-				if (isReplyItem) handleCloseForm()
-			} else openLoginModal(showModal)
-		} else {
-			setError(ERROR_MESSAGES.REQUIRED_FIELD)
+		if (!userId) {
+			openLoginModal(showModal)
+			return
 		}
 
-		setIsLoading(false)
+		if (!content.trim()) {
+			setError(ERROR_MESSAGES.REQUIRED_FIELD)
+			return
+		}
+
+		const newItem: IReviewItemCard = {
+			id: uuidv4(),
+			content: content.trim(),
+			created_at: moment().format(),
+			authorId: userId,
+			reviewedItemId,
+			reviewedItemCollectionType,
+			...(reply && {
+				reviewId: reply.reviewId,
+				replyToUser: reply.replyToUser,
+				...(reply.reviewAuthorId && { reviewAuthorId: reply.reviewAuthorId }),
+			}),
+		}
+
+		setIsLoading(true)
+
+		try {
+			await createReviewOrReply(userId, {
+				newItem,
+				reviewedItemId,
+				collectionType: reply
+					? UserCollections.replies
+					: UserCollections.reviews,
+				reviewedItemCollectionType,
+			})
+			setContent('')
+			reply?.onClose()
+		} catch {
+			showErrorNotification(showModal)
+		} finally {
+			setIsLoading(false)
+		}
 	}
 
-	useEffect(() => {
-		setTextareaValue('')
-		setError('')
-	}, [reviewedItemId])
-
 	return (
-		<>
-			{isReplyItem ? (
-				<Title variant='h3' className='mt-8'>
-					{`Leave your reply to ${replyToUser}`}
-				</Title>
+		<form onSubmit={handleSubmit} noValidate className={reply ? 'mt-6' : 'mt-4'}>
+			{reply ? (
+				<Title variant='h3'>{`Leave your reply to ${reply.replyToUser}`}</Title>
 			) : (
 				<Title>Leave your review</Title>
 			)}
-			<form>
-				<Textarea
-					onChange={handleTextareaChange}
-					value={textareaValue}
-					error={error}
-				/>
-				<span className='mt-8 flex justify-start items-center'>
-					<Button onClick={handleSubmit}>{buttonText}</Button>
-					{isReplyItem && (
-						<Button
-							context='filledDark'
-							className='ml-2'
-							onClick={handleCloseForm}
-						>
-							Cancel
-						</Button>
+			<Textarea
+				id={formId}
+				label={reply ? 'Your reply' : 'Your review'}
+				onChange={value => {
+					setContent(value)
+					setError('')
+				}}
+				value={content}
+				error={error}
+			/>
+			<div className='mt-6 flex flex-col sm:flex-row gap-2'>
+				<Button type='submit' disabled={isLoading}>
+					{isLoading ? (
+						<Loader type='static' />
+					) : reply ? (
+						'Submit reply'
+					) : (
+						'Submit review'
 					)}
-				</span>
-			</form>
-		</>
+				</Button>
+				{reply && (
+					<Button context='filledDark' onClick={reply.onClose}>
+						Cancel
+					</Button>
+				)}
+			</div>
+		</form>
 	)
 }
 

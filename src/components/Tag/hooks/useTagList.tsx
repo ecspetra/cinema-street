@@ -1,70 +1,82 @@
-import { Dispatch, SetStateAction, useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ITag } from '../../../../interfaces'
 import { useModal } from '@/context/ModalProvider'
 import { updateUserProfileGenres } from '@/firebase/handlers/profileHandlers/updateUserProfileGenres'
-import { showSuccessNotification } from '@/handlers/handleModals'
+import {
+	showErrorNotification,
+	showSuccessNotification,
+} from '@/handlers/handleModals'
 import { getAllGenres } from '@/handlers/getAllGenres'
 
-type TagListConfigType = {
-	onFormClose?: Dispatch<SetStateAction<boolean>>
-	isEditTags?: boolean
-}
-
-const useTagList = (tags: ITag[], tagListConfig: TagListConfigType) => {
-	const { onFormClose, isEditTags } = tagListConfig
-	const [itemsList, setItemsList] = useState<ITag[]>([])
+// Shows a user's favourite genres and, in edit mode, every genre to pick from
+const useTagList = (
+	tags: ITag[],
+	isEditTags: boolean,
+	onFormClose?: (isOpen: boolean) => void
+) => {
+	const [allGenres, setAllGenres] = useState<ITag[]>([])
 	const [selectedTags, setSelectedTags] = useState<ITag[]>(tags)
+	const [isSaving, setIsSaving] = useState<boolean>(false)
 	const { showModal } = useModal()
+	// Read when editing starts, so a re-render does not undo the selection
+	const tagsRef = useRef<ITag[]>(tags)
+	tagsRef.current = tags
 
-	const toggleTag = (tag: ITag, isChecked: boolean) => {
-		if (isChecked) {
-			setSelectedTags(prevState =>
-				prevState.filter(item => item.name !== tag.name)
-			)
-		} else {
-			setSelectedTags(prevState => [...prevState, tag])
+	useEffect(() => {
+		if (!isEditTags) return
+
+		let isCurrent = true
+		setSelectedTags(tagsRef.current)
+
+		getAllGenres('all')
+			.then(genres => isCurrent && setAllGenres(genres))
+			.catch(() => isCurrent && showErrorNotification(showModal))
+
+		return () => {
+			isCurrent = false
 		}
+	}, [isEditTags, showModal])
+
+	const isTagSelected = (tag: ITag) =>
+		selectedTags.some(item => item.id === tag.id)
+
+	const toggleTag = (tag: ITag) => {
+		setSelectedTags(prevTags =>
+			prevTags.some(item => item.id === tag.id)
+				? prevTags.filter(item => item.id !== tag.id)
+				: [...prevTags, tag]
+		)
 	}
 
-	const checkIfTagIsSelected = (tagName: ITag['name']) => {
-		if (tags && tags.find(item => item.name === tagName)) {
-			return true
-		}
-	}
-
-	const closeEditTagsForm = () => {
-		onFormClose && onFormClose(false)
-	}
+	const closeEditTagsForm = () => onFormClose?.(false)
 
 	const saveChanges = async () => {
-		await updateUserProfileGenres(selectedTags).then(() => {
+		setIsSaving(true)
+
+		try {
+			// Store only what is needed to show the tag
+			await updateUserProfileGenres(
+				selectedTags.map(({ id, name }) => ({ id, name }))
+			)
 			closeEditTagsForm()
 			showSuccessNotification(
 				showModal,
 				'Your profile was successfully updated'
 			)
-		})
+		} catch {
+			showErrorNotification(showModal)
+		} finally {
+			setIsSaving(false)
+		}
 	}
 
-	useEffect(() => {
-		if (isEditTags) {
-			const getTags = async () => {
-				const allTags = await getAllGenres('all')
-				setItemsList(allTags)
-			}
-
-			getTags()
-		} else {
-			setItemsList(tags)
-		}
-	}, [isEditTags])
-
 	return {
-		itemsList,
+		itemsList: isEditTags ? allGenres : tags,
+		isSaving,
+		isTagSelected,
 		toggleTag,
 		saveChanges,
 		closeEditTagsForm,
-		checkIfTagIsSelected,
 	}
 }
 

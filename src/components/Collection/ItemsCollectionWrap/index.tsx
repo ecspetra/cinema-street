@@ -1,9 +1,14 @@
 import { FC } from 'react'
-import { IItemCard } from '../../../../interfaces'
 import Link from 'next/link'
-import { useAuth } from '@/context/AuthProvider'
-import ItemCard from '../../List/ItemsListWrap/ItemsList/ItemCard'
+import ItemCard from '@/components/List/ItemCard'
 import { UserCollections } from '@/constants/enum'
+import { IItemCard } from '../../../../interfaces'
+
+const COLLECTION_NAMES = {
+	[UserCollections.movie]: 'movie',
+	[UserCollections.tv]: 'TV show',
+	[UserCollections.person]: 'person',
+}
 
 type PropsType = {
 	items: IItemCard[]
@@ -11,37 +16,35 @@ type PropsType = {
 		| UserCollections.movie
 		| UserCollections.tv
 		| UserCollections.person
+	// Only the signed-in user's own collection has a page per type
+	collectionPageOwnerId?: string
 }
 
-const ItemsCollectionWrap: FC<PropsType> = ({ items, collectionType }) => {
-	const { userId } = useAuth()
-	const maxListLength = 4
-
-	return (
-		<>
-			<div className='grid grid-cols-[repeat(auto-fill,232px)] gap-x-5 justify-center'>
-				{items.map((item, idx) => {
-					if (idx <= maxListLength) {
-						return (
-							<ItemCard
-								item={item}
-								collectionType={collectionType}
-								key={idx}
-								isShowButton={false}
-							/>
-						)
-					}
-				})}
-			</div>
+const ItemsCollectionWrap: FC<PropsType> = ({
+	items,
+	collectionType,
+	collectionPageOwnerId,
+}) => (
+	<>
+		<div className='card-grid'>
+			{items.map(item => (
+				<ItemCard
+					item={item}
+					collectionType={collectionType}
+					key={item.id}
+					isShowButton={false}
+				/>
+			))}
+		</div>
+		{collectionPageOwnerId && (
 			<Link
-				href={`/collection/[type]?uid=${userId}&type=${collectionType}`}
-				as={`/collection/${collectionType}?uid=${userId}&type=${collectionType}`}
-				className='w-full md:w-72 border-2 border-rose-600 duration-300 font-semibold leading-none text-rose-600 rounded-3xl hover:border-transparent hover:w-full hover:text-rose-500 p-3 flex justify-center items-center mx-auto mt-8'
+				href={`/collection/${collectionType}?uid=${collectionPageOwnerId}`}
+				className='w-full md:w-60 min-h-[44px] text-sm border border-white/40 duration-300 font-medium leading-none rounded hover:border-white hover:bg-white/10 px-4 py-2.5 flex justify-center items-center mx-auto mt-8'
 			>
-				{`View ${collectionType} collection`}
+				{`View ${COLLECTION_NAMES[collectionType]} collection`}
 			</Link>
-		</>
-	)
-}
+		)}
+	</>
+)
 
 export default ItemsCollectionWrap

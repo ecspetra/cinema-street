@@ -1,36 +1,27 @@
-import pLimit from 'p-limit'
-import {
-	URL_TO_FETCH_COUNTRY_MOVIE_LIST,
-	URL_TO_FETCH_COUNTRIES,
-} from '@/constants/linksToFetch'
+import { URL_TO_FETCH_COUNTRIES } from '@/constants/linksToFetch'
 import { IItemCountry } from '../../../../../interfaces'
 
-const limit = pLimit(5)
+let countriesRequest: Promise<IItemCountry[]> | null = null
 
-export const getCountriesList = async (
-	type: string
-): Promise<IItemCountry[]> => {
-	const allCountries = await fetch(URL_TO_FETCH_COUNTRIES)
-	const allCountriesResult = await allCountries.json()
-
-	const requests = allCountriesResult.map(async (item: IItemCountry) => {
-		return limit(() =>
-			fetch(
-				URL_TO_FETCH_COUNTRY_MOVIE_LIST.replace('{type}', type).replace(
-					'{country}',
-					item.iso_3166_1.toLowerCase()
+// The country list never changes during a visit, so it is requested once
+export const getCountriesList = (): Promise<IItemCountry[]> => {
+	if (!countriesRequest) {
+		countriesRequest = fetch(URL_TO_FETCH_COUNTRIES)
+			.then(response => {
+				if (!response.ok) throw new Error('Failed to fetch countries')
+				return response.json()
+			})
+			.then((countries: IItemCountry[]) =>
+				[...countries].sort((a, b) =>
+					a.english_name.localeCompare(b.english_name)
 				)
-			).then(response => response.json())
-		)
-	})
+			)
+			.catch(error => {
+				// Allow a retry on the next call
+				countriesRequest = null
+				throw error
+			})
+	}
 
-	const responses = await Promise.all(requests)
-
-	const countriesWhichHaveAvailableResults = allCountriesResult.filter(
-		(item: IItemCountry, idx: number) => {
-			return responses[idx].results.length > 0
-		}
-	)
-
-	return countriesWhichHaveAvailableResults
+	return countriesRequest
 }

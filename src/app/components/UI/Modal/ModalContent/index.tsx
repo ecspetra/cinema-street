@@ -1,4 +1,4 @@
-import { FC, RefObject } from 'react'
+import { FC, MouseEvent } from 'react'
 import classNames from 'classnames'
 import Button from '@/app/components/UI/Button'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -9,32 +9,41 @@ import { IModalContent } from '../../../../../../interfaces'
 type PropsType = {
 	currentModal: IModalContent
 	onClose: () => void
-	modalRef: RefObject<HTMLDivElement>
 }
 
-const ModalContent: FC<PropsType> = ({ currentModal, onClose, modalRef }) => {
+const ModalContent: FC<PropsType> = ({ currentModal, onClose }) => {
 	const { modalTitle, modalText, modalClassName, modalContent } = currentModal
-	const isShowModalHeader = modalTitle || modalText
+
+	// A click on the dimmed backdrop closes the modal
+	const handleBackdropClick = (event: MouseEvent<HTMLDivElement>) => {
+		if (event.target === event.currentTarget) onClose()
+	}
 
 	return (
-		<div className='w-screen h-screen fixed inset-0 z-50 bg-gray-950/70 flex justify-center items-center backdrop-blur duration-300'>
+		<div
+			className='fixed inset-0 z-50 bg-gray-950/70 flex justify-center items-center p-4 backdrop-blur duration-300'
+			onClick={handleBackdropClick}
+		>
 			<div
+				role='dialog'
+				aria-modal='true'
+				aria-label={modalTitle || 'Dialog'}
 				className={classNames(
-					'w-full max-w-72 md:max-w-lg relative p-4 md:p-12 bg-gray-900 max-h-[80vh] overflow-hidden flex flex-col',
+					'w-full max-w-lg relative p-5 pt-14 md:p-12 bg-gray-900 rounded-lg max-h-[calc(100dvh-2rem)] overflow-hidden flex flex-col',
 					modalClassName
 				)}
-				ref={modalRef}
 			>
 				<Button
 					context='icon'
 					className='!absolute top-2 right-2 md:top-4 md:right-4'
 					onClick={onClose}
+					ariaLabel='Close'
 				>
 					<FontAwesomeIcon icon={faXmark} className='w-6 h-6' />
 				</Button>
 				<div className='flex-grow overflow-y-auto'>
-					{isShowModalHeader && (
-						<div className='mb-8 max-w-[90%]'>
+					{(modalTitle || modalText) && (
+						<div className='mb-8 md:max-w-[90%]'>
 							{modalTitle && (
 								<Title variant='h2' className='!font-bold'>
 									{modalTitle}
@@ -43,9 +52,7 @@ const ModalContent: FC<PropsType> = ({ currentModal, onClose, modalRef }) => {
 							{modalText && <p>{modalText}</p>}
 						</div>
 					)}
-					{modalContent && (
-						<div className='relative'>{modalContent}</div>
-					)}
+					{modalContent && <div className='relative'>{modalContent}</div>}
 				</div>
 			</div>
 		</div>

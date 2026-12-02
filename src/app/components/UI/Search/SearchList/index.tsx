@@ -1,26 +1,19 @@
-import { FC, useRef, Dispatch, SetStateAction } from 'react'
+import { FC, useRef } from 'react'
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll'
 import Loader from '@/components/Loader'
 import SearchItemBasic from '@/app/components/UI/Search/SearchList/SearchItemBasic'
 import SearchItemLink from '@/app/components/UI/Search/SearchList/SearchItemLink'
-import { IItemCard } from '../../../../../../interfaces'
+import { IItemCard, ITag } from '../../../../../../interfaces'
 import { UserCollections } from '@/constants/enum'
-import { FilterFormData } from '@/hooks/useFilterReducer'
 
 type PropsType = {
 	itemsList: IItemCard[]
 	isMoreDataAvailable: boolean
-	isSearchQueryUpdate: boolean
+	isSearching: boolean
 	urlToFetch: string
-	onSelectItem:
-		| Dispatch<SetStateAction<string>>
-		| ((
-				field: keyof FilterFormData,
-				value: { id: number; name: string }
-		  ) => void)
+	onSelectItem: (item: ITag) => void
 	onClose: () => void
-	name: string
-	collectionType?:
+	collectionType:
 		| UserCollections.movie
 		| UserCollections.tv
 		| UserCollections.person
@@ -30,12 +23,11 @@ type PropsType = {
 const SearchList: FC<PropsType> = ({
 	itemsList,
 	isMoreDataAvailable,
-	isSearchQueryUpdate,
+	isSearching,
 	urlToFetch,
 	onSelectItem,
 	onClose,
-	name,
-	collectionType = UserCollections.basic,
+	collectionType,
 }) => {
 	const containerRef = useRef<HTMLDivElement | null>(null)
 	const { isLoading, items } = useInfiniteScroll(
@@ -45,55 +37,35 @@ const SearchList: FC<PropsType> = ({
 		urlToFetch
 	)
 
-	const handleSelectBasicListItem = (
-		fieldName: keyof FilterFormData,
-		{ id, name }: { id: number; name: string }
-	) => {
-		;(
-			onSelectItem as (
-				field: keyof FilterFormData,
-				value: { id: number; name: string }
-			) => void
-		)(fieldName, { id, name })
-		onClose()
-	}
-
 	return (
 		<div
 			ref={containerRef}
-			className='w-full absolute top-full flex flex-col items-start flex-none h-60 box-content border border-gray-500 overflow-y-auto scrollbar-hide bg-gray-950 shadow-[0_35px_60px_15px_rgba(3,7,18,1)] z-20'
+			className='popup top-full left-0 mt-1 w-full max-h-[min(20rem,60vh)]'
 		>
-			{isSearchQueryUpdate ? (
-				<Loader type='static' className='mb-4' />
+			{isSearching && !items.length ? (
+				<Loader type='static' className='popup__message' />
 			) : (
 				<>
 					{!items.length && (
-						<span className='mt-4 mx-auto'>No results found</span>
+						<span className='popup__message'>No results found</span>
 					)}
-					{items.map(item => {
-						switch (collectionType) {
-							case 'basic':
-								return (
-									<SearchItemBasic
-										key={item.id}
-										item={item}
-										fieldName={name}
-										onSelect={handleSelectBasicListItem}
-									/>
-								)
-							case 'movie':
-							case 'tv':
-							case 'person':
-								return (
-									<SearchItemLink
-										key={item.id}
-										item={item}
-										collectionType={collectionType}
-									/>
-								)
-						}
-					})}
-					{isLoading && <Loader type='static' className='mb-4' />}
+					{items.map(item =>
+						collectionType === UserCollections.basic ? (
+							<SearchItemBasic
+								key={item.id}
+								item={item}
+								onSelect={onSelectItem}
+							/>
+						) : (
+							<SearchItemLink
+								key={item.id}
+								item={item}
+								collectionType={collectionType}
+								onClick={onClose}
+							/>
+						)
+					)}
+					{isLoading && <Loader type='static' className='popup__message' />}
 				</>
 			)}
 		</div>

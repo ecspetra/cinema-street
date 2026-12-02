@@ -1,33 +1,19 @@
 import { FC } from 'react'
-import Button from '@/app/components/UI/Button'
-import { FilterFormData } from '@/hooks/useFilterReducer'
-import { IItemCard } from '../../../../../../../interfaces'
+import { IItemCard, ITag } from '../../../../../../../interfaces'
 
 type PropsType = {
 	item: IItemCard
-	fieldName: string
-	onSelect: (
-		field: keyof FilterFormData,
-		value: { id: number; name: string }
-	) => void
+	onSelect: (item: ITag) => void
 }
 
-const SearchItemBasic: FC<PropsType> = ({ item, fieldName, onSelect }) => {
-	return (
-		<Button
-			key={item.id}
-			onClick={() =>
-				onSelect(fieldName, {
-					id: item.id,
-					name: item.name!,
-				})
-			}
-			context='listItem'
-			className='w-full z-10'
-		>
-			{item.name}
-		</Button>
-	)
-}
+const SearchItemBasic: FC<PropsType> = ({ item, onSelect }) => (
+	<button
+		type='button'
+		onClick={() => onSelect({ id: item.id, name: item.name ?? item.title })}
+		className='popup__option'
+	>
+		{item.name ?? item.title}
+	</button>
+)
 
 export default SearchItemBasic

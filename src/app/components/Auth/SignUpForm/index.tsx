@@ -1,77 +1,64 @@
-import Button from '../../UI/Button/index'
-import InputField from '../../UI/Input/InputField/index'
 import { faUser, faAt, faKey } from '@fortawesome/free-solid-svg-icons'
-import Loader from '@/components/Loader'
+import InputField from '@/app/components/UI/Input/InputField'
+import Button from '@/app/components/UI/Button'
 import Error from '@/app/components/UI/Error'
+import Loader from '@/components/Loader'
 import useSignUpForm from '@/hooks/useSignUpForm'
 
 const SignUpForm = () => {
-	const {
-		state,
-		handleNameChange,
-		handleEmailChange,
-		handlePasswordChange,
-		handleSignUp,
-	} = useSignUpForm()
+	const { form, handleSignUp } = useSignUpForm()
 
 	return (
-		<div className='w-full flex flex-col justify-center items-center'>
-			<div className='max-w-md w-full'>
-				<form
-					onSubmit={handleSignUp}
-					autoComplete='off'
-					className='flex flex-col justify-center items-center gap-4'
-				>
-					<InputField
-						id='userName'
-						label='Name'
-						value={state.formData.name.value}
-						error={state.formData.name.error}
-						onChange={handleNameChange}
-						icon={faUser}
-						required
-						placeholder='Name'
-					/>
-					<InputField
-						id='userEmail'
-						label='Email'
-						value={state.formData.email.value}
-						error={state.formData.email.error}
-						onChange={handleEmailChange}
-						icon={faAt}
-						required
-						placeholder='Email'
-					/>
-					<InputField
-						id='userPassword'
-						label='Password'
-						value={state.formData.password.value}
-						error={state.formData.password.error}
-						onChange={handlePasswordChange}
-						icon={faKey}
-						required
-						type='password'
-						placeholder='Password'
-					/>
-					{state.formData.formError.error && (
-						<Error
-							className='px-4 py-2 bg-rose-600/20 w-full rounded-md'
-							error={state.formData.formError.error}
-						/>
-					)}
-					<Button className='mt-8 w-full' type='submit'>
-						{state.isLoading ? (
-							<span className='flex justify-center items-center'>
-								Loading{' '}
-								<Loader type='static' className='ml-2' />
-							</span>
-						) : (
-							'Submit'
-						)}
-					</Button>
-				</form>
-			</div>
-		</div>
+		<form
+			onSubmit={handleSignUp}
+			noValidate
+			className='w-full max-w-md flex flex-col gap-4'
+		>
+			<InputField
+				id='signUpName'
+				label='Name'
+				value={form.values.name}
+				error={form.errors.name}
+				onChange={event => form.setValue('name', event.target.value)}
+				icon={faUser}
+				required
+				placeholder='Name'
+				autoComplete='name'
+			/>
+			<InputField
+				id='signUpEmail'
+				type='email'
+				label='Email'
+				value={form.values.email}
+				error={form.errors.email}
+				onChange={event => form.setValue('email', event.target.value)}
+				icon={faAt}
+				required
+				placeholder='Email'
+				autoComplete='email'
+			/>
+			<InputField
+				id='signUpPassword'
+				label='Password'
+				value={form.values.password}
+				error={form.errors.password}
+				onChange={event => form.setValue('password', event.target.value)}
+				icon={faKey}
+				required
+				type='password'
+				placeholder='Password'
+				autoComplete='new-password'
+			/>
+			{form.formError && (
+				<Error
+					className='px-4 py-2 bg-rose-600/20 rounded-md'
+					error={form.formError}
+				/>
+			)}
+			<Button className='mt-6 !w-full' type='submit' disabled={form.isLoading}>
+				{form.isLoading ? <Loader isShowText type='static' /> : 'Sign up'}
+			</Button>
+		</form>
 	)
 }
 

@@ -1,26 +1,11 @@
-import { Dispatch, SetStateAction } from 'react'
-import { IFullUserInfo } from '../../../../interfaces'
-import { DataSnapshot, ref } from 'firebase/database'
-import { onValue } from '@firebase/database'
+import { onValue, ref } from 'firebase/database'
 import { database } from '@/firebase/config'
+import { IUser } from '../../../../interfaces'
 
 export const userProfileInfoListener = (
 	userId: string,
-	setProfile: Dispatch<SetStateAction<IFullUserInfo['info'] | null>>
-) => {
-	const userInfoPath = `users/${userId}/info`
-	const userInfoRef = ref(database, userInfoPath)
-
-	const onUserProfileInfoChanged = (snapshot: DataSnapshot) => {
-		const profileData = snapshot.val()
-		setProfile(profileData)
-	}
-	const unsubscribeUserProfileInfoChanged = onValue(
-		userInfoRef,
-		onUserProfileInfoChanged
-	)
-
-	return () => {
-		unsubscribeUserProfileInfoChanged()
-	}
-}
+	onChange: (info: IUser) => void
+) =>
+	onValue(ref(database, `users/${userId}/info`), snapshot => {
+		if (snapshot.exists()) onChange(snapshot.val())
+	})

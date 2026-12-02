@@ -3,63 +3,43 @@ import { URL_TO_FETCH_MOVIES_WITH_PERSONS } from '@/constants/linksToFetch'
 import { getResultsByPage } from '@/handlers/getResultsByPage'
 import { UserCollections } from '@/constants/enum'
 import {
-	IBackdrop,
 	IFetchedResult,
 	IItemCard,
+	IPersonImage,
 	IPersonInfo,
 } from '../../interfaces'
 
-export const getPersonPageData = async (
-	personId: string
-): Promise<{
+export interface IPersonPageData {
 	info: IPersonInfo
-	images: IBackdrop[]
+	images: IPersonImage[]
 	movies: IFetchedResult<IItemCard>
 	tvShows: IFetchedResult<IItemCard>
-}> => {
-	const getPersonData = async (fetchQuery: string) => {
-		try {
-			const personData = await fetchItemData(
-				UserCollections.person,
-				personId,
-				fetchQuery
-			)
-			return personData
-		} catch (error) {
-			throw error
-		}
-	}
+}
 
-	try {
-		const urlToFetchMoviesWithCurrentPerson =
-			URL_TO_FETCH_MOVIES_WITH_PERSONS.replace(
-				'{type}',
-				UserCollections.movie
-			).replace('{personId}', personId)
-		const urlToFetchTVShowsWithCurrentPerson =
-			URL_TO_FETCH_MOVIES_WITH_PERSONS.replace(
-				'{type}',
-				UserCollections.tv
-			).replace('{personId}', personId)
+export const getUrlToFetchItemsWithPerson = (
+	type: UserCollections.movie | UserCollections.tv,
+	personId: string
+) =>
+	URL_TO_FETCH_MOVIES_WITH_PERSONS.replace('{type}', type).replace(
+		'{personId}',
+		personId
+	)
 
-		const personInfo = await getPersonData('')
-		const personImages = await getPersonData('/images')
-		const moviesWithPerson = await getResultsByPage(
-			urlToFetchMoviesWithCurrentPerson,
+export const getPersonPageData = async (
+	personId: string
+): Promise<IPersonPageData> => {
+	const [info, images, movies, tvShows] = await Promise.all([
+		fetchItemData(UserCollections.person, personId),
+		fetchItemData(UserCollections.person, personId, '/images'),
+		getResultsByPage(
+			getUrlToFetchItemsWithPerson(UserCollections.movie, personId),
 			1
-		)
-		const tvShowsWithPerson = await getResultsByPage(
-			urlToFetchTVShowsWithCurrentPerson,
+		),
+		getResultsByPage(
+			getUrlToFetchItemsWithPerson(UserCollections.tv, personId),
 			1
-		)
+		),
+	])
 
-		return {
-			info: personInfo,
-			images: personImages.profiles,
-			movies: moviesWithPerson,
-			tvShows: tvShowsWithPerson,
-		}
-	} catch (error) {
-		throw error
-	}
+	return { info, images: images.profiles ?? [], movies, tvShows }
 }

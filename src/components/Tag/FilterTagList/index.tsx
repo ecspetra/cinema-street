@@ -1,63 +1,51 @@
 import { FC, useEffect, useState } from 'react'
 import Tag from '@/components/Tag'
-import { ITag } from '../../../../interfaces'
-import { getAllGenres } from '@/handlers/getAllGenres'
 import Title from '@/app/components/UI/Title/Title'
-import { FilterFormData } from '@/hooks/useFilterReducer'
+import { getAllGenres } from '@/handlers/getAllGenres'
 import { UserCollections } from '@/constants/enum'
+import { ITag } from '../../../../interfaces'
 
 type PropsType = {
-	tags: ITag[]
-	onToggle: (
-		field: keyof FilterFormData,
-		tag: ITag,
-		isChecked: boolean
-	) => void
-	name: string
-	type: UserCollections.movie | UserCollections.tv | 'all'
+	selectedTags: ITag[]
+	onToggle: (tag: ITag, isSelected: boolean) => void
+	type: UserCollections.movie | UserCollections.tv
 }
 
-const FilterTagList: FC<PropsType> = ({ tags, onToggle, name, type }) => {
-	const [itemsList, setItemsList] = useState<ITag[]>([])
-	const [selectedTags, setSelectedTags] = useState<ITag[]>(tags)
-
-	const onToggleTag = (tag: ITag, isChecked: boolean) => {
-		onToggle(name, tag, isChecked)
-	}
+const FilterTagList: FC<PropsType> = ({ selectedTags, onToggle, type }) => {
+	const [genres, setGenres] = useState<ITag[]>([])
 
 	useEffect(() => {
-		const getTags = async () => {
-			const allTags = await getAllGenres(type)
-			setItemsList(allTags)
+		let isCurrent = true
+
+		getAllGenres(type)
+			.then(list => isCurrent && setGenres(list))
+			.catch(() => isCurrent && setGenres([]))
+
+		return () => {
+			isCurrent = false
 		}
-
-		getTags()
-	}, [])
-
-	useEffect(() => {
-		setSelectedTags(tags)
-	}, [tags])
+	}, [type])
 
 	return (
-		<div className='h-fit'>
-			<Title variant='h3'>With genres</Title>
-			<div className='flex flex-wrap justify-start items-start mb-5'>
-				{itemsList.map(item => {
+		<fieldset className='mb-5'>
+			<legend>
+				<Title variant='h3'>With genres</Title>
+			</legend>
+			<div className='flex flex-wrap'>
+				{genres.map(genre => {
+					const isSelected = selectedTags.some(tag => tag.id === genre.id)
+
 					return (
 						<Tag
-							key={item.name}
-							tag={item}
-							isEdit
-							isSelected={
-								selectedTags &&
-								selectedTags.some(tag => tag.name === item.name)
-							}
-							onToggle={onToggleTag}
+							key={genre.id}
+							tag={genre}
+							isSelected={isSelected}
+							onClick={() => onToggle(genre, isSelected)}
 						/>
 					)
 				})}
 			</div>
-		</div>
+		</fieldset>
 	)
 }
 

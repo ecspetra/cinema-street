@@ -1,120 +1,66 @@
-import { NextPageContext } from 'next'
-import { URL_TO_FETCH_MOVIES_WITH_PERSONS } from '@/constants/linksToFetch'
-import { useEffect, useState } from 'react'
-import { useRouter } from 'next/router'
+import { GetServerSidePropsContext } from 'next'
 import PersonInfo from '@/components/Person/PersonInfo'
-import Loader from '@/components/Loader'
-import TopBanner from '@/components/TopBanner'
 import ItemsListWrap from '@/components/List/ItemsListWrap'
-import { UserCollections } from '@/constants/enum'
-import { getPersonPageData } from '@/handlers/getPersonPageData'
-import { showErrorNotification } from '@/handlers/handleModals'
-import { useModal } from '@/context/ModalProvider'
 import ErrorScreen from '@/app/components/UI/Error/ErrorScreen'
+import { UserCollections } from '@/constants/enum'
 import {
-	IBackdrop,
-	IFetchedResult,
-	IItemCard,
-	IPersonInfo,
-} from '../../../interfaces'
+	getPersonPageData,
+	getUrlToFetchItemsWithPerson,
+	IPersonPageData,
+} from '@/handlers/getPersonPageData'
 
-interface IPersonPageProps {
-	info: IPersonInfo
-	images: IBackdrop[]
-	movies: IFetchedResult<IItemCard>
-	tvShows: IFetchedResult<IItemCard>
-}
+type PropsType = { data: IPersonPageData | null }
 
-const PersonPage = ({
-	personFromProps,
-}: {
-	personFromProps: IPersonPageProps
-}) => {
-	const { showModal } = useModal()
-	const [isLoading, setIsLoading] = useState<boolean>(true)
-	const [person, setPerson] = useState<IPersonPageProps | null>(null)
-	const router = useRouter()
-	const personId = router.query.id as string
-	const urlToFetchMoviesWithCurrentPerson =
-		URL_TO_FETCH_MOVIES_WITH_PERSONS.replace(
-			'{type}',
-			UserCollections.movie
-		).replace('{personId}', personId)
-	const urlToFetchTVShowsWithCurrentPerson =
-		URL_TO_FETCH_MOVIES_WITH_PERSONS.replace(
-			'{type}',
-			UserCollections.tv
-		).replace('{personId}', personId)
+const PersonPage = ({ data }: PropsType) => {
+	if (!data) return <ErrorScreen />
 
-	useEffect(() => {
-		const fetchPersonPageData = async () => {
-			setIsLoading(true)
-			setPerson(null)
-
-			getPersonPageData(personId)
-				.then(data => {
-					setPerson(data)
-				})
-				.catch(() => {
-					showErrorNotification(showModal, 'An error has occurred')
-				})
-				.finally(() => {
-					setIsLoading(false)
-				})
-		}
-
-		if (!personFromProps) {
-			fetchPersonPageData()
-		} else setPerson(personFromProps)
-	}, [personId])
-
-	if (!person) {
-		return isLoading ? (
-			<Loader className='bg-transparent' />
-		) : (
-			<ErrorScreen title='Something went wrong' text='No data found' />
-		)
-	}
+	const { info, images, movies, tvShows } = data
+	const personId = String(info.id)
 
 	return (
-		<>
-			<TopBanner />
-			<PersonInfo personInfo={person.info} personImages={person.images} />
+		<div key={personId} className='contents'>
+			<PersonInfo
+				personInfo={info}
+				personImages={images}
+				backdropPath={
+					[...movies.items, ...tvShows.items].find(item => item.backdrop_path)
+						?.backdrop_path
+				}
+			/>
 			<ItemsListWrap
-				itemsList={person.movies.items}
+				itemsList={movies.items}
 				collectionType={UserCollections.movie}
-				isMoreDataAvailable={person.movies.isMoreDataAvailable}
-				urlToFetchItems={urlToFetchMoviesWithCurrentPerson}
-				title={`Movies with ${person.info.name}`}
+				isMoreDataAvailable={movies.isMoreDataAvailable}
+				urlToFetchItems={getUrlToFetchItemsWithPerson(
+					UserCollections.movie,
+					personId
+				)}
+				title={`Movies with ${info.name}`}
 			/>
 			<ItemsListWrap
-				itemsList={person.tvShows.items}
+				itemsList={tvShows.items}
 				collectionType={UserCollections.tv}
-				isMoreDataAvailable={person.tvShows.isMoreDataAvailable}
-				urlToFetchItems={urlToFetchTVShowsWithCurrentPerson}
-				title={`TV Shows with ${person.info.name}`}
+				isMoreDataAvailable={tvShows.isMoreDataAvailable}
+				urlToFetchItems={getUrlToFetchItemsWithPerson(
+					UserCollections.tv,
+					personId
+				)}
+				title={`TV shows with ${info.name}`}
 			/>
-		</>
+		</div>
 	)
 }
 
-export const getServerSideProps = async (ctx: NextPageContext) => {
-	const personId = ctx.query.id as string
-	return getPersonPageData(personId)
-		.then(data => {
-			return {
-				props: {
-					personPageProps: data,
-				},
-			}
-		})
-		.catch(() => {
-			return {
-				props: {
-					personPageProps: null,
-				},
-			}
-		})
+export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
+	const personId = String(ctx.query.id)
+
+	if (!/^\d+$/.test(personId)) return { notFound: true as const }
+
+	try {
+		return { props: { data: await getPersonPageData(personId) } }
+	} catch {
+		return { props: { data: null } }
+	}
 }
 
 export default PersonPage

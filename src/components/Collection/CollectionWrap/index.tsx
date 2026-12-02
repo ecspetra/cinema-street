@@ -1,91 +1,78 @@
 import { FC } from 'react'
 import Title from '@/app/components/UI/Title/Title'
-import { IItemCard, IMark, IReviewItemCard } from '../../../../interfaces'
 import EmptyList from '@/components/List/EmptyList'
 import ReviewList from '@/components/Review/ReviewList'
 import MarksCollectionWrap from '@/components/Collection/CollectionWrap/MarksCollectionWrap'
 import ItemsCollectionWrap from '@/components/Collection/ItemsCollectionWrap'
 import { UserCollections } from '@/constants/enum'
+import { IItemCard, IMark, IReviewItemCard } from '../../../../interfaces'
 
-type PropsType = {
-	title: string
-	collectionType:
-		| UserCollections.movie
-		| UserCollections.tv
-		| UserCollections.person
-		| UserCollections.reviews
-		| UserCollections.marks
-	items: IItemCard[] | IReviewItemCard[] | IMark[]
-	isCurrentUserCollection: boolean
-	collectionOwnerId?: string
+type ItemsCollectionType =
+	| UserCollections.movie
+	| UserCollections.tv
+	| UserCollections.person
+
+type PropsType = { title: string; isCurrentUserCollection: boolean } & (
+	| { collectionType: ItemsCollectionType; items: IItemCard[]; ownerId?: string }
+	| { collectionType: UserCollections.marks; items: IMark[] }
+	| {
+			collectionType: UserCollections.reviews
+			items: IReviewItemCard[]
+			ownerId?: string
+	  }
+)
+
+const EMPTY_COLLECTION_TEXTS = {
+	[UserCollections.movie]: 'Please add some movies to your collection',
+	[UserCollections.tv]: 'Please add some TV shows to your collection',
+	[UserCollections.person]: 'Please add some persons to your collection',
+	[UserCollections.marks]: 'Please rate something before you can see it here',
+	[UserCollections.reviews]: 'Please write a review before you can see it here',
 }
 
-const CollectionWrap: FC<PropsType> = ({
-	title,
-	collectionType,
-	items,
-	isCurrentUserCollection,
-	collectionOwnerId,
-}) => {
-	const isShowTitle = collectionType !== UserCollections.reviews
-	const getItemsList = () => {
-		switch (collectionType) {
-			case 'reviews':
-				return (
-					<ReviewList
-						reviews={items as IReviewItemCard[]}
-						className='!mb-0'
-						collectionOwnerId={collectionOwnerId}
-						isCollectionList
-					/>
-				)
-			case 'marks':
-				return <MarksCollectionWrap items={items as IMark[]} />
-			case 'movie':
-			case 'tv':
-			case 'person':
-				return (
-					<ItemsCollectionWrap
-						items={items as IItemCard[]}
-						collectionType={collectionType}
-					/>
-				)
-		}
+const CollectionWrap: FC<PropsType> = props => {
+	const { title, isCurrentUserCollection } = props
+
+	// Review lists render their own title and empty state
+	if (props.collectionType === UserCollections.reviews) {
+		return (
+			<ReviewList
+				reviews={props.items}
+				collectionOwnerId={props.ownerId}
+				isCollectionList
+			/>
+		)
 	}
 
-	const getEmptyCollectionText = () => {
-		switch (collectionType) {
-			case 'movie':
-			case 'person':
-				return `Please add some ${collectionType} to your collection before you can see it here`
-			case 'tv':
-				return `Please add some TV show to your collection before you can see it here`
-			case 'marks':
-				return `Please rate something before you can see it here`
-			case 'reviews':
-				return `Please write a review before you can see it here`
-		}
-	}
-
-	if (!items.length) {
+	if (!props.items.length) {
 		return (
 			<EmptyList
 				title={title}
 				text={
 					isCurrentUserCollection
-						? getEmptyCollectionText()
+						? EMPTY_COLLECTION_TEXTS[props.collectionType]
 						: undefined
 				}
-				className='border border-gray-500 mb-4 p-4 last:mb-0'
+				className='text-gray-300'
 			/>
 		)
 	}
 
 	return (
-		<div className='my-16 first:mt-0 last:mb-0'>
-			{isShowTitle && <Title>{title}</Title>}
-			{getItemsList()}
-		</div>
+		<section className='section'>
+			<Title>{title}</Title>
+			{props.collectionType === UserCollections.marks ? (
+				<MarksCollectionWrap items={props.items} />
+			) : (
+				<ItemsCollectionWrap
+					items={props.items}
+					collectionType={props.collectionType}
+					collectionPageOwnerId={
+						isCurrentUserCollection ? props.ownerId : undefined
+					}
+				/>
+			)}
+		</section>
 	)
 }
 

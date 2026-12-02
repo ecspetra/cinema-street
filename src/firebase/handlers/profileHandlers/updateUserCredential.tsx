@@ -6,28 +6,21 @@ import {
 	updatePassword,
 } from 'firebase/auth'
 import { updateUserInStorage } from '@/firebase/handlers/profileHandlers/updateUserInStorage'
-import { IProfileEditCredentialFormData } from '@/components/Profile/hooks/useProfileEditCredentialFormReducer'
 
-export const updateUserCredential = async (
-	formData: IProfileEditCredentialFormData
-) => {
-	const currentUser = auth.currentUser!
-	const currentUserId = currentUser?.uid
-	const oldEmail = currentUser?.email!
-	const updateFields = {
-		email: formData.email.value,
-	}
+export const updateUserCredential = async (credentials: {
+	email: string
+	oldPassword: string
+	newPassword: string
+}) => {
+	const currentUser = auth.currentUser
+	if (!currentUser?.email) throw new Error('Not signed in')
 
-	const credential = EmailAuthProvider.credential(
-		oldEmail,
-		formData.oldPassword.value
+	// Changing the email or password needs a recent sign-in
+	await reauthenticateWithCredential(
+		currentUser,
+		EmailAuthProvider.credential(currentUser.email, credentials.oldPassword)
 	)
-
-	await reauthenticateWithCredential(currentUser!, credential).then(
-		async () => {
-			await updateEmail(currentUser!, formData.email.value)
-			await updatePassword(currentUser!, formData.newPassword.value)
-			await updateUserInStorage(updateFields, currentUserId)
-		}
-	)
+	await updateEmail(currentUser, credentials.email)
+	await updatePassword(currentUser, credentials.newPassword)
+	await updateUserInStorage({ email: credentials.email }, currentUser.uid)
 }

@@ -1,60 +1,50 @@
-import { FC, useEffect, useState } from 'react'
+import { FC } from 'react'
 import Button from '@/app/components/UI/Button'
 import Title from '@/app/components/UI/Title/Title'
 import EmptyList from '@/components/List/EmptyList'
 import ProfileIconSmall from '@/components/Profile/ProfileInfo/ProfileIcon/ProfileIconSmall'
 import { useModal } from '@/context/ModalProvider'
 import { openFriendsModal } from '@/handlers/handleModals'
-import { IFullUserInfo, IUser } from '../../../../interfaces'
+import { IUser, IUserRecord } from '../../../../interfaces'
+
+// Friends shown before "Show all"
+const PREVIEW_LENGTH = 5
 
 type PropsType = {
-	friends: any[]
-	onRemove: (profileInfo: IUser, modalId?: string | null) => void
+	friends: IUserRecord[]
+	// Only the owner of the profile can remove friends
+	onRemove?: (profileInfo: IUser, modalId?: string) => void
 }
 
 const FriendList: FC<PropsType> = ({ friends, onRemove }) => {
 	const { showModal } = useModal()
-	const [itemsList, setItemsList] = useState<IFullUserInfo[]>([])
-	const initialItemsLength = 3
-	const isShowMoreButton = friends.length > initialItemsLength
 
-	useEffect(() => {
-		setItemsList(friends)
-	}, [friends])
-
-	if (!itemsList.length)
-		return <EmptyList title='Friends' text='No friends yet' />
+	if (!friends.length) return <EmptyList title='Friends' text='No friends yet' />
 
 	return (
-		<div className='mb-16'>
+		<section className='section'>
 			<Title>Friends</Title>
-			<div className='flex justify-start items-center'>
-				<div className='flex justify-start items-center'>
-					{itemsList.map((item, idx) => {
-						if (idx < initialItemsLength) {
-							return (
-								<ProfileIconSmall
-									key={item.info.id}
-									userId={item.info.id}
-									photoURL={item.info.photoURL}
-									isLinkToProfile
-								/>
-							)
-						}
-					})}
-				</div>
-				{isShowMoreButton && (
+			<div className='flex flex-wrap items-center gap-y-3'>
+				{friends.slice(0, PREVIEW_LENGTH).map(({ info }) => (
+					<ProfileIconSmall
+						key={info.id}
+						userId={info.id}
+						photoURL={info.photoURL}
+						alt={info.displayName}
+						isLinkToProfile
+					/>
+				))}
+				{friends.length > PREVIEW_LENGTH && (
 					<Button
 						context='text'
-						onClick={() =>
-							openFriendsModal(showModal, itemsList, onRemove)
-						}
+						className='min-h-[40px]'
+						onClick={() => openFriendsModal(showModal, friends, onRemove)}
 					>
 						Show all
 					</Button>
 				)}
 			</div>
-		</div>
+		</section>
 	)
 }
 

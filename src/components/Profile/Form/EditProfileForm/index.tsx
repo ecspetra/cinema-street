@@ -1,80 +1,71 @@
-import { Dispatch, SetStateAction, FC } from 'react'
-import Textarea from '../../../../app/components/UI/Input/Textarea'
-import Button from '../../../../app/components/UI/Button'
+import { FC } from 'react'
+import { faFlag, faUser } from '@fortawesome/free-solid-svg-icons'
+import Textarea from '@/app/components/UI/Input/Textarea'
+import Button from '@/app/components/UI/Button'
 import InputField from '@/app/components/UI/Input/InputField'
-import { faCalendarCheck, faUser } from '@fortawesome/free-solid-svg-icons'
-import Loader from '@/components/Loader'
 import Error from '@/app/components/UI/Error'
 import CustomDatepicker from '@/app/components/UI/Datepicker'
-import { IUser } from '../../../../../interfaces'
+import Loader from '@/components/Loader'
 import useProfileEditForm from '@/components/Profile/hooks/useProfileEditForm'
+import { IUser } from '../../../../../interfaces'
 
 type PropsType = {
 	profileInfo: IUser
-	onFormClose: Dispatch<SetStateAction<boolean>>
+	onFormClose: () => void
 }
 
 const EditProfileForm: FC<PropsType> = ({ profileInfo, onFormClose }) => {
-	const {
-		state,
-		handleNameChange,
-		handleCountryChange,
-		handleDateOfBirthChange,
-		handleTextareaChange,
-		handleSubmit,
-	} = useProfileEditForm(profileInfo, onFormClose)
+	const { form, handleSubmit } = useProfileEditForm(profileInfo, onFormClose)
 
 	return (
 		<form
 			onSubmit={handleSubmit}
-			className='flex flex-col justify-start items-start gap-4 mb-16'
+			noValidate
+			className='flex flex-col gap-4 mb-12'
 		>
 			<InputField
-				id='userName'
+				id='profileName'
 				label='Name'
-				value={state.formData.name.value}
-				error={state.formData.name.error}
-				onChange={handleNameChange}
+				value={form.values.name}
+				error={form.errors.name}
+				onChange={event => form.setValue('name', event.target.value)}
 				icon={faUser}
 				required
 				placeholder='Name'
+				autoComplete='name'
 			/>
 			<InputField
-				id='country'
+				id='profileCountry'
 				label='Country'
-				value={state.formData.country.value}
-				onChange={handleCountryChange}
-				icon={faCalendarCheck}
+				value={form.values.country}
+				onChange={event => form.setValue('country', event.target.value)}
+				icon={faFlag}
 				placeholder='Country'
+				autoComplete='country-name'
 			/>
 			<CustomDatepicker
-				initialDateValue={state.formData.dateOfBirth.value}
-				onChange={date => handleDateOfBirthChange(date)}
+				value={form.values.dateOfBirth}
+				onChange={value => form.setValue('dateOfBirth', value)}
 				label='Date of birth'
 			/>
 			<Textarea
-				onChange={handleTextareaChange}
-				value={state.formData.about.value}
+				id='profileAbout'
+				label='About'
+				placeholder='Tell others about yourself'
+				onChange={value => form.setValue('about', value)}
+				value={form.values.about}
 			/>
-			{state.formData.formError.error && (
+			{form.formError && (
 				<Error
-					className='px-4 py-2 bg-rose-600/20 w-full rounded-md'
-					error={state.formData.formError.error}
+					className='px-4 py-2 bg-rose-600/20 rounded-md'
+					error={form.formError}
 				/>
 			)}
-			<div className='w-full mt-8 flex justify-start items-center'>
-				<Button type='submit'>
-					{state.isLoading ? (
-						<Loader isShowText type='static' />
-					) : (
-						'Update'
-					)}
+			<div className='mt-6 flex flex-col sm:flex-row gap-2'>
+				<Button type='submit' disabled={form.isLoading}>
+					{form.isLoading ? <Loader isShowText type='static' /> : 'Update'}
 				</Button>
-				<Button
-					context='filledDark'
-					className='ml-2'
-					onClick={() => onFormClose(false)}
-				>
+				<Button context='filledDark' onClick={onFormClose}>
 					Cancel
 				</Button>
 			</div>

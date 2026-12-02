@@ -1,67 +1,55 @@
-import CollectionWrap from '@/components/Collection/CollectionWrap'
 import { FC } from 'react'
-import {
-	IFetchedResult,
-	IItemCard,
-	IMark,
-	IReviewItemCard,
-} from '../../../interfaces'
+import CollectionWrap from '@/components/Collection/CollectionWrap'
 import { UserCollections } from '@/constants/enum'
+import { IGeneralCollection } from '../../../interfaces'
 
 type PropsType = {
-	movies: IFetchedResult<IItemCard>['items'] | null
-	tvShows: IFetchedResult<IItemCard>['items'] | null
-	persons: IFetchedResult<IItemCard>['items'] | null
-	marks: IFetchedResult<IMark>['items']
-	reviews: IFetchedResult<IReviewItemCard>['items']
+	collection: IGeneralCollection | null
+	ownerId: string
 	isCurrentUserCollection?: boolean
-	collectionOwnerId?: string
 }
 
 const GeneralUserCollection: FC<PropsType> = ({
-	movies,
-	tvShows,
-	persons,
-	marks,
-	reviews,
+	collection,
+	ownerId,
 	isCurrentUserCollection = true,
-	collectionOwnerId,
-}) => {
-	return (
-		<div className='mt-24 md:mt-0'>
-			<CollectionWrap
-				title='Movies'
-				collectionType={UserCollections.movie}
-				items={movies ?? []}
-				isCurrentUserCollection={isCurrentUserCollection}
-			/>
-			<CollectionWrap
-				title='TV shows'
-				collectionType={UserCollections.tv}
-				items={tvShows ?? []}
-				isCurrentUserCollection={isCurrentUserCollection}
-			/>
-			<CollectionWrap
-				title='Persons'
-				collectionType={UserCollections.person}
-				items={persons ?? []}
-				isCurrentUserCollection={isCurrentUserCollection}
-			/>
-			<CollectionWrap
-				title='Marks'
-				collectionType={UserCollections.marks}
-				items={marks ?? []}
-				isCurrentUserCollection={isCurrentUserCollection}
-			/>
-			<CollectionWrap
-				title='Reviews'
-				collectionType={UserCollections.reviews}
-				items={reviews ?? []}
-				isCurrentUserCollection={isCurrentUserCollection}
-				collectionOwnerId={collectionOwnerId}
-			/>
-		</div>
-	)
-}
+}) => (
+	<div>
+		<CollectionWrap
+			title='Movies'
+			collectionType={UserCollections.movie}
+			items={collection?.collectionMovies ?? []}
+			isCurrentUserCollection={isCurrentUserCollection}
+			ownerId={ownerId}
+		/>
+		<CollectionWrap
+			title='TV shows'
+			collectionType={UserCollections.tv}
+			items={collection?.collectionTVShows ?? []}
+			isCurrentUserCollection={isCurrentUserCollection}
+			ownerId={ownerId}
+		/>
+		<CollectionWrap
+			title='Persons'
+			collectionType={UserCollections.person}
+			items={collection?.collectionPersons ?? []}
+			isCurrentUserCollection={isCurrentUserCollection}
+			ownerId={ownerId}
+		/>
+		<CollectionWrap
+			title='Marks'
+			collectionType={UserCollections.marks}
+			items={collection?.collectionMarks ?? []}
+			isCurrentUserCollection={isCurrentUserCollection}
+		/>
+		<CollectionWrap
+			title='Reviews'
+			collectionType={UserCollections.reviews}
+			items={collection?.allCollectionReviews ?? []}
+			isCurrentUserCollection={isCurrentUserCollection}
+			ownerId={ownerId}
+		/>
+	</div>
+)
 
 export default GeneralUserCollection

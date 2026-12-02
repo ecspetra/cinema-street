@@ -6,26 +6,21 @@ type PropsType = {
 	className?: string
 }
 
-const Logo: FC<PropsType> = ({ className }) => {
-	return (
-		<Link
-			href={`/`}
-			as={`/`}
-			className={classNames(
-				'flex justify-center items-center min-h-[34px]',
-				className
-			)}
-		>
-			<span className='font-black'>
-				<span className='text-rose-600 pl-2 py-1 border-b-2 border-t-2 border-l-2 border-rose-600'>
-					CINEMA&nbsp;
-				</span>
-				<span className='border-r-2 border-t-2 border-rose-600 pr-2 py-1'>
-					Street
-				</span>
-			</span>
-		</Link>
-	)
-}
+const Logo: FC<PropsType> = ({ className }) => (
+	<Link
+		href='/'
+		aria-label='CinemaStreet, home'
+		className={classNames(
+			'flex justify-center items-center min-h-[34px] font-black text-sm sm:text-base text-white whitespace-nowrap',
+			className
+		)}
+		style={{ fontFamily: 'Manrope, sans-serif' }}
+	>
+		<span className='text-[#e11d48] pl-2 py-1 border-y-2 border-l-2 border-[#e11d48]'>
+			CINEMA&nbsp;
+		</span>
+		<span className='pr-2 py-1'>Street</span>
+	</Link>
+)
 
 export default Logo

@@ -1,36 +1,37 @@
-import { useEffect, useState, RefObject } from 'react'
+import { useCallback, useEffect, useState, RefObject } from 'react'
 
-export const useClickOutsideContainer = (
-	ref: RefObject<HTMLDivElement>,
-	isContainerOpen: boolean = false
-) => {
-	const [isOpen, setIsOpen] = useState<boolean>(isContainerOpen)
+// Open state for a popup that closes on a click outside it or on Escape
+export const useClickOutsideContainer = (ref: RefObject<HTMLElement>) => {
+	const [isOpen, setIsOpen] = useState<boolean>(false)
 
-	const onToggleContainer = () => {
-		setIsOpen(!isOpen)
-	}
-
-	const onOpenContainer = () => {
-		setIsOpen(true)
-	}
-
-	const onCloseContainer = () => {
-		setIsOpen(false)
-	}
+	const onOpenContainer = useCallback(() => setIsOpen(true), [])
+	const onCloseContainer = useCallback(() => setIsOpen(false), [])
+	const onToggleContainer = useCallback(
+		() => setIsOpen(prevState => !prevState),
+		[]
+	)
 
 	useEffect(() => {
+		if (!isOpen) return
+
 		const handleClickOutside = (event: MouseEvent) => {
 			if (ref.current && !ref.current.contains(event.target as Node)) {
-				onCloseContainer()
+				setIsOpen(false)
 			}
 		}
 
+		const handleKeyDown = (event: KeyboardEvent) => {
+			if (event.key === 'Escape') setIsOpen(false)
+		}
+
 		document.addEventListener('click', handleClickOutside)
+		document.addEventListener('keydown', handleKeyDown)
 
 		return () => {
 			document.removeEventListener('click', handleClickOutside)
+			document.removeEventListener('keydown', handleKeyDown)
 		}
-	}, [ref])
+	}, [isOpen, ref])
 
-	return { isOpen, onToggleContainer, onOpenContainer, onCloseContainer }
+	return { isOpen, onOpenContainer, onCloseContainer, onToggleContainer }
 }

@@ -1,9 +1,3 @@
-import { parse } from 'cookie'
-
-interface Cookies {
-	[key: string]: string
-}
-
 interface CookieOptions {
 	expires?: Date
 	path?: string
@@ -12,37 +6,17 @@ interface CookieOptions {
 export const setCookie = (
 	name: string,
 	value: string,
-	options: CookieOptions = {}
+	{ expires, path }: CookieOptions = {}
 ) => {
-	const { expires, path } = options
-	document.cookie = `${name}=${value};${
-		expires ? `expires=${expires};` : ''
-	}${path ? `path=${path};` : ''}`
+	document.cookie = [
+		`${name}=${encodeURIComponent(value)}`,
+		expires && `expires=${expires.toUTCString()}`,
+		path && `path=${path}`,
+		'SameSite=Lax',
+	]
+		.filter(Boolean)
+		.join('; ')
 }
 
-export const removeCookie = (name: string, options: CookieOptions = {}) => {
-	options = {
-		expires: new Date(0),
-		path: '/',
-		...options,
-	}
-
-	document.cookie = `${name}=; expires=${options.expires?.toUTCString()}; path=${
-		options.path
-	}`
-}
-
-export function parseCookies(req?: {
-	headers: { cookie?: string }
-}): Promise<Cookies> {
-	return new Promise((resolve, reject) => {
-		try {
-			const cookies = parse(
-				req ? req.headers.cookie || '' : document.cookie
-			)
-			resolve(cookies)
-		} catch (error) {
-			reject(error)
-		}
-	})
-}
+export const removeCookie = (name: string, { path = '/' }: CookieOptions = {}) =>
+	setCookie(name, '', { expires: new Date(0), path })

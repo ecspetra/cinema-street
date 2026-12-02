@@ -1,4 +1,5 @@
 import { FC } from 'react'
+import classNames from 'classnames'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCircleCheck, faXmark } from '@fortawesome/free-solid-svg-icons'
 
@@ -11,15 +12,17 @@ const Alert: FC<PropsType> = ({ modalText, type }) => {
 	const isErrorAlert = type === 'error'
 
 	return (
-		<div className='w-screen h-screen fixed top-0 pt-12 z-50 flex justify-center items-start'>
+		<div className='fixed top-0 inset-x-0 z-50 px-4 pt-4 md:pt-12 flex justify-center pointer-events-none'>
 			<div
-				className={`w-full text-sm md:text-base max-w-72 md:max-w-md relative p-2 md:p-6 ${
+				role={isErrorAlert ? 'alert' : 'status'}
+				className={classNames(
+					'w-full max-w-md p-4 md:p-6 rounded-lg flex items-center text-sm md:text-base font-semibold pointer-events-auto',
 					isErrorAlert ? 'bg-red-600' : 'bg-green-600'
-				} flex justify-start items-center font-semibold`}
+				)}
 			>
 				<FontAwesomeIcon
 					icon={isErrorAlert ? faXmark : faCircleCheck}
-					className='text-2xl mr-4'
+					className='text-2xl mr-4 flex-none'
 				/>
 				{modalText}
 			</div>

@@ -1,15 +1,12 @@
-import ItemCard from '../../List/ItemsListWrap/ItemsList/ItemCard'
-import { IFetchedResult, IItemCard } from '../../../../interfaces'
-import { FC, useEffect, useState } from 'react'
+import { FC } from 'react'
 import Button from '@/app/components/UI/Button'
-import { useAuth } from '@/context/AuthProvider'
 import Title from '@/app/components/UI/Title/Title'
 import Loader from '@/components/Loader'
 import EmptyList from '@/components/List/EmptyList'
-import { UserCollections } from '@/constants/enum'
-import { specificCollectionListener } from '@/firebase/handlers/userCollectionHandlers/specificCollectionListener'
-import { getCollectionItemsList } from '@/firebase/handlers/userCollectionHandlers/getCollectionItemsList'
+import ItemCard from '@/components/List/ItemCard'
 import useSpecificCollectionItemsList from '@/components/Collection/hooks/useSpecificCollectionItemsList'
+import { UserCollections } from '@/constants/enum'
+import { IItemCard } from '../../../../interfaces'
 
 type PropsType = {
 	collectionType:
@@ -23,40 +20,39 @@ type PropsType = {
 
 const SpecificCollectionItemsList: FC<PropsType> = ({
 	collectionType,
-	items,
+	items: initialItems,
 	isMoreDataAvailable,
 	title,
 }) => {
-	const collectionConfig = { isMoreDataAvailable, collectionType }
-	const { isShowMoreButton, isLoading, itemsToShow, showMore } =
-		useSpecificCollectionItemsList(items, collectionConfig)
+	const { items, hasMore, isLoading, showMore } =
+		useSpecificCollectionItemsList(
+			initialItems,
+			isMoreDataAvailable,
+			collectionType
+		)
 
-	if (!itemsToShow.length) {
-		return <EmptyList title={title} />
-	}
+	if (!items.length && !isLoading) return <EmptyList title={title} />
 
 	return (
-		<div className='mb-16'>
+		<section className='section'>
 			<Title>{title}</Title>
-			<div className='grid grid-cols-[repeat(auto-fill,232px)] gap-x-5 justify-center'>
-				{itemsToShow.map((item: IItemCard) => {
-					return (
-						<ItemCard
-							key={item.id}
-							item={item}
-							collectionType={collectionType}
-							isCollectionListItem
-						/>
-					)
-				})}
+			<div className='card-grid'>
+				{items.map(item => (
+					<ItemCard
+						key={item.id}
+						item={item}
+						collectionType={collectionType}
+						isCollectionListItem
+					/>
+				))}
 			</div>
-			{isLoading && <Loader type='static' />}
-			{itemsToShow.length > 0 && isShowMoreButton && (
+			{isLoading && <Loader type='static' className='my-4' />}
+			{hasMore && !isLoading && (
 				<Button className='mx-auto' context='empty' onClick={showMore}>
 					Show more
 				</Button>
 			)}
-		</div>
+		</section>
 	)
 }
 

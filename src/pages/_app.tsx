@@ -1,13 +1,21 @@
-import { FC } from 'react'
+import '@/app/globals.css'
 import { AppProps } from 'next/app'
+import Head from 'next/head'
 import { AuthProvider } from '@/context/AuthProvider'
-import MainLayout from '../components/MainLayout/index'
 import { ModalProvider } from '@/context/ModalProvider'
+import MainLayout from '@/components/MainLayout'
 import Modal from '@/app/components/UI/Modal'
 import PageLoader from '@/app/components/PageLoader'
 
-const MyApp: FC<AppProps> = ({ Component, pageProps }) => {
-	return (
+const App = ({ Component, pageProps }: AppProps) => (
+	<>
+		<Head>
+			<title>CinemaStreet</title>
+			<meta
+				name='viewport'
+				content='width=device-width, initial-scale=1, viewport-fit=cover'
+			/>
+		</Head>
 		<PageLoader>
 			<AuthProvider>
 				<ModalProvider>
@@ -18,7 +26,7 @@ const MyApp: FC<AppProps> = ({ Component, pageProps }) => {
 				</ModalProvider>
 			</AuthProvider>
 		</PageLoader>
-	)
-}
+	</>
+)
 
-export default MyApp
+export default App

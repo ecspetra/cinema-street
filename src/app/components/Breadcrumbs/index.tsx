@@ -1,51 +1,59 @@
+import { Fragment, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
-import { useEffect, useState } from 'react'
-import classNames from 'classnames'
-import { usePathname } from 'next/navigation'
 import { AUTH_PAGE } from '@/constants/paths'
-import { getBreadcrumbsList } from '@/handlers/getBreadcrumbsList'
-
-type Breadcrumb = {
-	href: string
-	label: string
-}
+import { getBreadcrumbsList, IBreadcrumb } from '@/handlers/getBreadcrumbsList'
 
 const Breadcrumbs = () => {
-	const router = useRouter()
-	const pathname = usePathname()
-	const [breadcrumbs, setBreadcrumbs] = useState<Breadcrumb[]>([])
+	const { asPath, pathname } = useRouter()
+	const [breadcrumbs, setBreadcrumbs] = useState<IBreadcrumb[]>([])
 
 	useEffect(() => {
-		const getBreadcrumbs = async () => {
-			const allPathSegments = router.asPath
-				.split('/')
-				.filter(segment => segment !== '')
-			const breadcrumbsList = await getBreadcrumbsList(allPathSegments)
-			setBreadcrumbs(breadcrumbsList)
+		// Ignore the result if the visitor has already moved on
+		let isCurrent = true
+
+		getBreadcrumbsList(asPath).then(list => {
+			if (isCurrent) setBreadcrumbs(list)
+		})
+
+		return () => {
+			isCurrent = false
 		}
+	}, [asPath])
 
-		getBreadcrumbs()
-	}, [router.asPath, router.query.id])
-
-	if (breadcrumbs.length === 1 || pathname === AUTH_PAGE) return null
+	if (breadcrumbs.length < 2 || pathname === AUTH_PAGE) return null
 
 	return (
-		<nav className='mt-2'>
-			{breadcrumbs.map((item, idx) => (
-				<span
-					key={idx}
-					className={classNames(
-						'text-xs md:text-sm',
-						idx === breadcrumbs.length - 1
-							? 'text-rose-600'
-							: 'text-gray-400'
-					)}
-				>
-					<Link href={item.href}>{item.label}</Link>
-					{idx < breadcrumbs.length - 1 && ' > '}
-				</span>
-			))}
+		<nav aria-label='Breadcrumbs' className='mt-2 text-xs md:text-sm'>
+			<ol className='flex flex-wrap items-center gap-x-1.5'>
+				{breadcrumbs.map((item, idx) => {
+					const isLast = idx === breadcrumbs.length - 1
+
+					return (
+						<Fragment key={item.href}>
+							<li className='min-w-0 max-w-[60vw] truncate'>
+								{isLast ? (
+									<span aria-current='page' className='text-coral'>
+										{item.label}
+									</span>
+								) : (
+									<Link
+										href={item.href}
+										className='text-gray-300 hover:text-white'
+									>
+										{item.label}
+									</Link>
+								)}
+							</li>
+							{!isLast && (
+								<li aria-hidden='true' className='text-gray-500'>
+									/
+								</li>
+							)}
+						</Fragment>
+					)
+				})}
+			</ol>
 		</nav>
 	)
 }

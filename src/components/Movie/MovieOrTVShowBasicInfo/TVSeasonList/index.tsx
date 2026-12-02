@@ -1,46 +1,33 @@
 import { FC } from 'react'
-import { ITVSeasonCard } from '../../../../../interfaces'
-import TVSeasonCard from './TVSeasonCard'
 import Title from '@/app/components/UI/Title/Title'
-import useItemsToShow from '@/hooks/useItemsToShow'
-import Button from '@/app/components/UI/Button'
 import EmptyList from '@/components/List/EmptyList'
+import ShowAllButton from '@/components/List/ShowAllButton'
+import TVSeasonCard from '@/components/Movie/MovieOrTVShowBasicInfo/TVSeasonList/TVSeasonCard'
+import useItemsToShow from '@/hooks/useItemsToShow'
+import { ITVSeasonCard } from '../../../../../interfaces'
 
 type PropsType = {
 	seasonsList: ITVSeasonCard[]
 }
 
 const TVSeasonsList: FC<PropsType> = ({ seasonsList }) => {
-	const {
-		itemsToShow,
-		getItemsToShow,
-		isShowMoreButton,
-		buttonText,
-		listRef,
-	} = useItemsToShow(seasonsList, 2)
+	const { itemsToShow, toggleItemsToShow, isShowMoreButton, buttonText, listRef } =
+		useItemsToShow(seasonsList, 2)
 
-	if (!seasonsList.length) {
-		return <EmptyList title='Seasons' />
-	}
+	if (!seasonsList.length) return <EmptyList title='Seasons' />
 
 	return (
-		<div ref={listRef} className='mb-16'>
+		<section ref={listRef} className='section'>
 			<Title>Seasons</Title>
-			<div>
-				{itemsToShow.map((item, idx) => (
-					<TVSeasonCard key={idx} season={item as ITVSeasonCard} />
+			<div className='flex flex-col gap-6'>
+				{itemsToShow.map(season => (
+					<TVSeasonCard key={season.id} season={season} />
 				))}
 			</div>
 			{isShowMoreButton && (
-				<Button
-					className='mx-auto mt-8'
-					context='empty'
-					onClick={getItemsToShow}
-				>
-					{buttonText}
-				</Button>
+				<ShowAllButton onClick={toggleItemsToShow}>{buttonText}</ShowAllButton>
 			)}
-		</div>
+		</section>
 	)
 }
 

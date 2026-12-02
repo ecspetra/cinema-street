@@ -1,21 +1,19 @@
 import { UserCollections } from '@/constants/enum'
-import {
-	IFetchedResult,
-	IItemCard,
-	IMark,
-	IReviewItemCard,
-} from '../../../../interfaces'
+import { IFetchedResult, IItemCard, IMark } from '../../../../interfaces'
 import {
 	get,
 	limitToFirst,
 	orderByKey,
 	query,
+	QueryConstraint,
 	ref,
 	startAfter,
 } from 'firebase/database'
 import { database } from '@/firebase/config'
 import { getCollectionItemsInfo } from '@/firebase/handlers/userCollectionHandlers/getCollectionItemsInfo'
+import { getCollectionMarksList } from '@/firebase/handlers/userCollectionHandlers/getCollectionMarksList'
 
+// A page of a user's collection. Pass itemsPerPage = null for everything.
 export const getCollectionItemsList = async (
 	collectionOwnerId: string,
 	collectionType:
@@ -24,77 +22,36 @@ export const getCollectionItemsList = async (
 		| UserCollections.tv
 		| UserCollections.marks,
 	itemsPerPage: number | null,
-	lastItemId: string | undefined = undefined
-): Promise<IFetchedResult<IReviewItemCard | IItemCard | IMark>> => {
-	try {
-		const userPath = `users/${collectionOwnerId}/`
-		const userRef = ref(database, userPath)
-		const userSnapshot = await get(userRef)
-
-		if (!userSnapshot.exists()) {
-			throw `Failed to fetch`
-		}
-
-		const collectionPathForUser = `users/${collectionOwnerId}/collection/${collectionType}/`
-		const collectionRefForUser = ref(database, collectionPathForUser)
-		const collectionInfo = {
-			type: collectionType,
-			ref: collectionRefForUser,
-			userId: collectionOwnerId,
-		}
-		let paginationQuery
-
-		if (lastItemId) {
-			if (itemsPerPage !== null) {
-				paginationQuery = query(
-					collectionRefForUser,
-					orderByKey(),
-					startAfter(lastItemId),
-					limitToFirst(itemsPerPage + 1)
-				)
-			} else {
-				paginationQuery = query(
-					collectionRefForUser,
-					orderByKey(),
-					startAfter(lastItemId)
-				)
-			}
-		} else {
-			if (itemsPerPage !== null) {
-				paginationQuery = query(
-					collectionRefForUser,
-					orderByKey(),
-					limitToFirst(itemsPerPage + 1)
-				)
-			} else {
-				paginationQuery = query(collectionRefForUser, orderByKey())
-			}
-		}
-
-		const snapshot = await get(paginationQuery)
-		const data = snapshot.val() || {}
-		const itemIds = Object.keys(data)
-		let isMoreDataAvailable = false
-
-		if (itemsPerPage !== null && itemIds.length > itemsPerPage) {
-			isMoreDataAvailable = true
-			itemIds.pop()
-		}
-
-		if (!itemIds.length) {
-			return {
-				isMoreDataAvailable,
-				items: [],
-			}
-		}
-
-		const items = await getCollectionItemsInfo(itemIds, collectionInfo)
-
+	lastItemId?: string
+): Promise<IFetchedResult<IItemCard | IMark>> => {
+	if (collectionType === UserCollections.marks) {
 		return {
-			isMoreDataAvailable,
-			items: items as (IItemCard | IReviewItemCard | IMark)[],
+			items: await getCollectionMarksList(collectionOwnerId),
+			isMoreDataAvailable: false,
 		}
-	} catch (error) {
-		throw error
+	}
+
+	const constraints: QueryConstraint[] = [orderByKey()]
+	if (lastItemId) constraints.push(startAfter(lastItemId))
+	// One extra item tells whether there is another page
+	if (itemsPerPage !== null) constraints.push(limitToFirst(itemsPerPage + 1))
+
+	const snapshot = await get(
+		query(
+			ref(database, `users/${collectionOwnerId}/collection/${collectionType}`),
+			...constraints
+		)
+	)
+	const itemIds = Object.keys(snapshot.val() ?? {})
+	const isMoreDataAvailable =
+		itemsPerPage !== null && itemIds.length > itemsPerPage
+
+	if (isMoreDataAvailable) itemIds.pop()
+
+	return {
+		items: itemIds.length
+			? await getCollectionItemsInfo(itemIds, collectionType)
+			: [],
+		isMoreDataAvailable,
 	}
 }

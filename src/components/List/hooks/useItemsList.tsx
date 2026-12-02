@@ -1,81 +1,82 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useModal } from '@/context/ModalProvider'
-import { Dispatch, SetStateAction, useEffect, useState } from 'react'
-import { IItemCard } from '../../../../interfaces'
 import { getResultsByPage } from '@/handlers/getResultsByPage'
 import { showErrorNotification } from '@/handlers/handleModals'
+import { mergeUniqueById } from '@/handlers/mergeUniqueById'
+import { IItemCard } from '../../../../interfaces'
 
+// A paginated TMDB list. It starts with the items rendered on the server,
+// loads page one again when the URL changes (search, filter or sort) and
+// appends further pages on request.
 const useItemsList = (
-	itemsList: IItemCard[],
-	itemsListConfig: {
-		onEmptyList: Dispatch<SetStateAction<boolean>>
-		urlToFetchItems: string
-		isMoreDataAvailable: boolean
-		isFilterable: boolean
-	}
+	initialItems: IItemCard[],
+	initialHasMore: boolean,
+	urlToFetch: string
 ) => {
-	const { onEmptyList, urlToFetchItems, isMoreDataAvailable, isFilterable } =
-		itemsListConfig
 	const { showModal } = useModal()
+	const [items, setItems] = useState<IItemCard[]>(initialItems)
+	const [hasMore, setHasMore] = useState<boolean>(initialHasMore)
 	const [isLoading, setIsLoading] = useState<boolean>(false)
-	const [currentPage, setCurrentPage] = useState<number>(1)
-	const [itemsToShow, setItemsToShow] = useState<IItemCard[]>([])
-	const [isShowMoreButton, setIsShowMoreButton] =
-		useState<boolean>(isMoreDataAvailable)
+	const pageRef = useRef<number>(1)
+	// Which data the list currently shows, and a counter that makes
+	// responses for an older list be ignored
+	const sourceRef = useRef({ items: initialItems, url: urlToFetch })
+	const requestIdRef = useRef<number>(0)
 
-	const showMore = () => {
-		setCurrentPage(prevState => prevState + 1)
-	}
+	const loadPage = useCallback(
+		(page: number) => {
+			const requestId = ++requestIdRef.current
+			setIsLoading(true)
 
-	const getMoreItems = (page: number) => {
-		setIsLoading(true)
-		getResultsByPage(urlToFetchItems, page)
-			.then(data => {
-				let newItems: IItemCard[] = []
-				if (!data.items.length) onEmptyList(true)
+			getResultsByPage(urlToFetch, page)
+				.then(data => {
+					if (requestId !== requestIdRef.current) return
 
-				data.items.map(item => {
-					const isItemExistsInList = itemsToShow.find(
-						existingItem => existingItem.id === item.id
+					pageRef.current = page
+					setItems(prevItems =>
+						page === 1
+							? data.items
+							: mergeUniqueById(prevItems, data.items)
 					)
-
-					if (!isItemExistsInList) {
-						newItems.push(item)
-					}
+					setHasMore(data.isMoreDataAvailable)
 				})
+				.catch(() => {
+					if (requestId !== requestIdRef.current) return
 
-				if (newItems.length !== 0) {
-					setItemsToShow(prevState => [...prevState, ...newItems])
-				} else {
-					setItemsToShow(prevState => [...prevState, ...itemsToShow])
-				}
-
-				setIsShowMoreButton(data.isMoreDataAvailable)
-			})
-			.catch(() => {
-				showErrorNotification(showModal, 'An error has occurred')
-				onEmptyList(true)
-			})
-			.finally(() => {
-				setIsLoading(false)
-			})
-	}
-
-	const resetItems = () => {
-		setItemsToShow([])
-		setCurrentPage(1)
-		setIsShowMoreButton(isFilterable ? false : isMoreDataAvailable)
-		getMoreItems(1)
-	}
+					showErrorNotification(showModal)
+					if (page === 1) setItems([])
+					setHasMore(false)
+				})
+				.finally(() => {
+					if (requestId === requestIdRef.current) setIsLoading(false)
+				})
+		},
+		[urlToFetch, showModal]
+	)
 
 	useEffect(() => {
-		if (currentPage > 1) getMoreItems(currentPage)
-	}, [currentPage])
+		const source = sourceRef.current
 
-	useEffect(() => {
-		resetItems()
-	}, [itemsList, urlToFetchItems])
+		// New data from the page, for example after moving to another movie
+		if (source.items !== initialItems) {
+			sourceRef.current = { items: initialItems, url: urlToFetch }
+			requestIdRef.current++
+			pageRef.current = 1
+			setItems(initialItems)
+			setHasMore(initialHasMore)
+			setIsLoading(false)
+			return
+		}
 
-	return { itemsToShow, isLoading, isShowMoreButton, showMore }
+		if (source.url !== urlToFetch) {
+			sourceRef.current = { ...source, url: urlToFetch }
+			loadPage(1)
+		}
+	}, [initialItems, initialHasMore, urlToFetch, loadPage])
+
+	const showMore = () => loadPage(pageRef.current + 1)
+
+	return { items, hasMore, isLoading, showMore }
 }
 
 export default useItemsList

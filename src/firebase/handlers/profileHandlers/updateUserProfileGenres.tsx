@@ -2,12 +2,9 @@ import { ITag } from '../../../../interfaces'
 import { auth } from '@/firebase/config'
 import { updateUserInStorage } from '@/firebase/handlers/profileHandlers/updateUserInStorage'
 
-export const updateUserProfileGenres = async (newGenres: ITag[]) => {
-	const currentUser = auth.currentUser!
-	const currentUserId = currentUser?.uid
-	const updatedFields = {
-		favoriteGenres: newGenres,
-	}
+export const updateUserProfileGenres = async (favoriteGenres: ITag[]) => {
+	const currentUserId = auth.currentUser?.uid
+	if (!currentUserId) throw new Error('Not signed in')
 
-	await updateUserInStorage(updatedFields, currentUserId)
+	await updateUserInStorage({ favoriteGenres }, currentUserId)
 }

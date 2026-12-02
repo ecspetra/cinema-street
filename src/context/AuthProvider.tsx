@@ -1,14 +1,25 @@
 import {
 	createContext,
+	useCallback,
 	useContext,
 	useEffect,
+	useMemo,
 	useState,
 	ReactNode,
 } from 'react'
-import { auth, AuthContextType } from '@/firebase/config'
-import { onAuthStateChanged, reload, User } from 'firebase/auth'
+import { auth } from '@/firebase/config'
+import { onAuthStateChanged, User } from 'firebase/auth'
 import { removeCookie, setCookie } from '@/handlers/handleCookies'
-import { userContextListener } from '@/firebase/handlers/authHandlers/userContextListener'
+import { userProfileInfoListener } from '@/firebase/handlers/profileHandlers/userProfileInfoListener'
+
+export interface AuthContextType {
+	// False until Firebase has restored the session, including on the server
+	isAuthReady: boolean
+	isLoggedIn: boolean
+	userId: string
+	photoURL: string
+	userName: string
+}
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
@@ -22,65 +33,52 @@ export const useAuth = () => {
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
 	const [currentUser, setCurrentUser] = useState<User | null>(null)
-	const [isLoading, setIsLoading] = useState<boolean>(true)
+	const [isAuthReady, setIsAuthReady] = useState<boolean>(false)
+	const [photoURL, setPhotoURL] = useState<string>('')
+	const [userName, setUserName] = useState<string>('')
+	const userId = currentUser?.uid ?? ''
 
-	// Bumped after reload() so consumers re-render with the refreshed profile.
-	// reload() mutates the same User object, so setCurrentUser alone would not
-	// trigger a render, and toggling isLoading would unmount the whole app.
-	const [, setProfileVersion] = useState<number>(0)
-	const currentPhotoURL = currentUser?.photoURL ?? ''
-	const currentUserName = currentUser?.displayName ?? ''
-
-	const updateUserProfile = async () => {
-		if (!currentUser) return
-
-		try {
-			await reload(currentUser)
-			setCurrentUser(auth.currentUser)
-			setProfileVersion(version => version + 1)
-		} catch (error) {
-			console.error('Failed to reload user profile', error)
-		}
-	}
-
-	useEffect(() => {
-		const unsubscribe = onAuthStateChanged(auth, user => {
-			setCurrentUser(user)
-			setIsLoading(false)
-
-			if (user) {
-				setCookie('uid', user.uid, { path: '/' })
-			} else {
-				removeCookie('uid', { path: '/' })
-			}
-		})
-
-		return unsubscribe
+	const syncProfile = useCallback((user: User | null) => {
+		setPhotoURL(user?.photoURL ?? '')
+		setUserName(user?.displayName ?? '')
 	}, [])
 
+	useEffect(
+		() =>
+			onAuthStateChanged(auth, user => {
+				setCurrentUser(user)
+				syncProfile(user)
+				setIsAuthReady(true)
+
+				// The server reads the cookie to render collection pages
+				if (user) {
+					setCookie('uid', user.uid, { path: '/' })
+				} else {
+					removeCookie('uid', { path: '/' })
+				}
+			}),
+		[syncProfile]
+	)
+
+	// The database holds the latest name and photo, which the profile page
+	// can change at any time
 	useEffect(() => {
 		if (!currentUser) return
 
-		const oldUserProfileData = {
-			userId: currentUser.uid,
-			photoURL: currentPhotoURL,
-			userName: currentUserName,
-		}
+		return userProfileInfoListener(currentUser.uid, info => {
+			setPhotoURL(info.photoURL ?? currentUser.photoURL ?? '')
+			setUserName(info.displayName ?? currentUser.displayName ?? '')
+		})
+	}, [currentUser])
 
-		return userContextListener(oldUserProfileData, updateUserProfile)
-	}, [currentUser, currentPhotoURL, currentUserName])
-
-	const value: AuthContextType = {
-		isLoggedIn: currentUser !== null,
-		userId: currentUser?.uid ?? '',
-		photoURL: currentPhotoURL,
-		userName: currentUserName,
-		updateUserProfile,
-	}
+	const value = useMemo<AuthContextType>(
+		() => ({ isAuthReady, isLoggedIn: !!userId, userId, photoURL, userName }),
+		[isAuthReady, userId, photoURL, userName]
+	)
 
 	return (
 		<AuthContext.Provider value={value}>
-			{!isLoading && children}
+			{children}
 		</AuthContext.Provider>
 	)
 }

@@ -1,7 +1,5 @@
-import {} from '@/firebase/config'
 import { getCollectionReviewsWithRepliesList } from '@/handlers/getCollectionReviewsWithRepliesList'
 import {
-	IFetchedResult,
 	IGeneralCollection,
 	IItemCard,
 	IMark,
@@ -11,61 +9,62 @@ import { UserCollections } from '@/constants/enum'
 import { getCollectionItemsList } from '@/firebase/handlers/userCollectionHandlers/getCollectionItemsList'
 import { getReviewsOrRepliesFromUserCollection } from '@/firebase/handlers/userCollectionHandlers/getReviewsOrRepliesFromUserCollection'
 
+// Number of items of each kind shown on the collection overview
+const PREVIEW_LENGTH = 5
+
 export const getUserCollection = async (
 	collectionOwnerId: string
-): Promise<IGeneralCollection | null> => {
-	try {
-		const collectionMovies = (await getCollectionItemsList(
+): Promise<IGeneralCollection> => {
+	const [
+		collectionMovies,
+		collectionTVShows,
+		collectionPersons,
+		collectionMarks,
+		collectionReviews,
+		collectionReplies,
+	] = await Promise.all([
+		getCollectionItemsList(
 			collectionOwnerId,
 			UserCollections.movie,
-			5
-		)) as IFetchedResult<IItemCard>
-		const collectionTVShows = (await getCollectionItemsList(
+			PREVIEW_LENGTH
+		),
+		getCollectionItemsList(
 			collectionOwnerId,
 			UserCollections.tv,
-			5
-		)) as IFetchedResult<IItemCard>
-		const collectionPersons = (await getCollectionItemsList(
+			PREVIEW_LENGTH
+		),
+		getCollectionItemsList(
 			collectionOwnerId,
 			UserCollections.person,
-			5
-		)) as IFetchedResult<IItemCard>
-		const collectionMarks = (await getCollectionItemsList(
-			collectionOwnerId,
-			UserCollections.marks,
-			null
-		)) as IFetchedResult<IMark>
-		const collectionReviews = (await getReviewsOrRepliesFromUserCollection(
+			PREVIEW_LENGTH
+		),
+		getCollectionItemsList(collectionOwnerId, UserCollections.marks, null),
+		getReviewsOrRepliesFromUserCollection(
 			collectionOwnerId,
 			UserCollections.reviews
-		)) as IReviewItemCard[]
-		const collectionReplies = (await getReviewsOrRepliesFromUserCollection(
+		),
+		getReviewsOrRepliesFromUserCollection(
 			collectionOwnerId,
 			UserCollections.replies
-		)) as IReviewItemCard[]
+		),
+	])
 
-		const reviewsWithUserReplies =
-			await getCollectionReviewsWithRepliesList(
-				collectionOwnerId,
-				collectionReplies
-			)
+	// Reviews by other people that the owner has replied to
+	const reviewsWithUserReplies = await getCollectionReviewsWithRepliesList(
+		collectionOwnerId,
+		collectionReplies
+	)
 
-		const allCollectionReviews = [
+	return {
+		collectionMovies: collectionMovies.items as IItemCard[],
+		collectionTVShows: collectionTVShows.items as IItemCard[],
+		collectionPersons: collectionPersons.items as IItemCard[],
+		collectionMarks: collectionMarks.items as IMark[],
+		allCollectionReviews: [
 			...collectionReviews.filter(
-				item =>
-					item.reviewedItemId !== undefined && item.id !== undefined
+				item => item.reviewedItemId !== undefined && item.id !== undefined
 			),
-			...(reviewsWithUserReplies as IReviewItemCard[]),
-		]
-
-		return {
-			collectionMovies: collectionMovies.items,
-			collectionTVShows: collectionTVShows.items,
-			collectionPersons: collectionPersons.items,
-			allCollectionReviews,
-			collectionMarks: collectionMarks.items,
-		}
-	} catch (error) {
-		throw error
+			...reviewsWithUserReplies,
+		] as IReviewItemCard[],
 	}
 }

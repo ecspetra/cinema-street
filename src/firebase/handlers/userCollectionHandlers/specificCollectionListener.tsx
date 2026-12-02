@@ -1,59 +1,19 @@
 import { UserCollections } from '@/constants/enum'
-import { DataSnapshot, get, onChildRemoved, ref } from 'firebase/database'
+import { onChildRemoved, ref } from 'firebase/database'
 import { database } from '@/firebase/config'
-import { Dispatch, SetStateAction } from 'react'
-import { IItemCard } from '../../../../interfaces'
 
+// Calls onItemRemoved with the id of every item removed from the collection
 export const specificCollectionListener = (
 	userId: string,
-	collectionConfig: {
-		collectionType:
-			| UserCollections.movie
-			| UserCollections.tv
-			| UserCollections.person
-		oldItems: any[]
-		setItems: Dispatch<SetStateAction<IItemCard[]>>
-		setIsMoreDataAvailable: (arg: boolean) => void
-	}
-) => {
-	const { collectionType, oldItems, setItems, setIsMoreDataAvailable } =
-		collectionConfig
-	const specificCollectionPath = `users/${userId}/collection/${collectionType}`
-	const specificCollectionRef = ref(database, specificCollectionPath)
-
-	const getAllItemsFromSpecificCollection = async (): Promise<IItemCard[]> => {
-		const snapshot = await get(specificCollectionRef)
-		const specificCollectionItems: IItemCard[] = []
-
-		snapshot.forEach(childSnapshot => {
-			specificCollectionItems.push(childSnapshot.val())
-		})
-
-		return specificCollectionItems
-	}
-
-	const onItemRemoved = async (childSnapshot: DataSnapshot) => {
-		const removedItem = childSnapshot.val()
-		const allItemsFromSpecificCollection =
-			(await getAllItemsFromSpecificCollection()) as IItemCard[]
-		const totalItemsFromSpecificCollectionLength =
-			allItemsFromSpecificCollection.length
-		const oldItemsLength = oldItems.length
-		const newItems = oldItems.filter(
-			existingItem => existingItem.id !== removedItem.id
-		)
-		setItems(newItems)
-		setIsMoreDataAvailable(
-			totalItemsFromSpecificCollectionLength > oldItemsLength
-		)
-	}
-
-	const unsubscribeItemRemoved = onChildRemoved(
-		specificCollectionRef,
-		onItemRemoved
+	collectionType:
+		| UserCollections.movie
+		| UserCollections.tv
+		| UserCollections.person,
+	onItemRemoved: (itemId: number) => void
+) =>
+	onChildRemoved(
+		ref(database, `users/${userId}/collection/${collectionType}`),
+		snapshot => {
+			onItemRemoved(snapshot.val()?.id ?? Number(snapshot.key))
+		}
 	)
-
-	return () => {
-		unsubscribeItemRemoved()
-	}
-}

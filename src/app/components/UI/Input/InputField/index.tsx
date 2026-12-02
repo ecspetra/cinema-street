@@ -4,7 +4,6 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { IconProp } from '@fortawesome/fontawesome-svg-core'
 import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons'
 import Error from '@/app/components/UI/Error'
-import Button from '@/app/components/UI/Button'
 
 type PropsType = {
 	id: string
@@ -12,12 +11,13 @@ type PropsType = {
 	value: string
 	onChange: ChangeEventHandler<HTMLInputElement>
 	error?: string
-	type?: 'image' | 'password' | 'text'
+	type?: 'password' | 'text' | 'email' | 'search'
 	placeholder?: string
 	className?: string
 	additionalInputClassName?: string
 	icon?: IconProp
 	required?: boolean
+	autoComplete?: string
 }
 
 const InputField: FC<PropsType> = ({
@@ -32,84 +32,66 @@ const InputField: FC<PropsType> = ({
 	additionalInputClassName,
 	icon,
 	required,
+	autoComplete,
 }) => {
 	const [isPasswordVisible, setIsPasswordVisible] = useState<boolean>(false)
 	const isPasswordInput = type === 'password'
-	const inputClassName =
-		'truncate w-full h-full bg-transparent autofill:shadow-[inset_0_0_0px_1000px_#000000/0] autofill:caret-white outline-none block'
+	const errorId = `${id}-error`
 
 	return (
 		<div className='w-full h-full'>
-			<label
-				htmlFor={id}
+			<div
 				className={classNames(
-					'w-full h-full bg-gray-950 pt-1 px-3 pb-2 border border-gray-500 hover:border-white focus-within:border-white duration-300 block',
+					'w-full h-full bg-black/40 rounded pt-1 px-3 pb-2 border border-white/20 hover:border-white focus-within:border-white duration-300',
 					className,
 					error && '!border-rose-600'
 				)}
 			>
-				<span className='text-xs text-gray-500 font-semibold'>
+				<label
+					htmlFor={id}
+					className='block text-xs text-gray-500 font-semibold'
+				>
 					{`${label}${required ? ' *' : ''}`}
-				</span>
-				<span className='flex justify-between items-center'>
-					<span
-						className={classNames(
-							'w-full flex justify-start items-center',
-							additionalInputClassName
-						)}
-					>
-						{icon && (
+				</label>
+				<span
+					className={classNames(
+						'w-full flex items-center gap-2',
+						additionalInputClassName
+					)}
+				>
+					{icon && (
+						<FontAwesomeIcon className='text-sm flex-none' icon={icon} />
+					)}
+					<input
+						value={value}
+						onChange={onChange}
+						type={isPasswordInput && isPasswordVisible ? 'text' : type}
+						id={id}
+						placeholder={placeholder}
+						required={required}
+						autoComplete={autoComplete}
+						aria-invalid={!!error}
+						aria-describedby={error ? errorId : undefined}
+						// 16px text stops iOS from zooming into the field
+						className='truncate w-full min-w-0 h-8 bg-transparent text-base outline-none'
+					/>
+					{isPasswordInput && (
+						<button
+							type='button'
+							className='flex-none w-8 h-8 flex justify-center items-center text-gray-300 hover:text-white'
+							onClick={() => setIsPasswordVisible(!isPasswordVisible)}
+							aria-label={
+								isPasswordVisible ? 'Hide password' : 'Show password'
+							}
+						>
 							<FontAwesomeIcon
-								className='text-sm mr-2'
-								icon={icon}
+								icon={isPasswordVisible ? faEyeSlash : faEye}
 							/>
-						)}
-						{isPasswordInput ? (
-							<span
-								className={
-									'w-full flex justify-between items-center'
-								}
-							>
-								<input
-									value={value}
-									onChange={onChange}
-									type={
-										isPasswordVisible ? 'text' : 'password'
-									}
-									id={id}
-									placeholder={placeholder}
-									className={inputClassName}
-								/>
-								<Button
-									className='!w-auto !h-auto hover:bg-transparent'
-									context='icon'
-									onClick={() =>
-										setIsPasswordVisible(!isPasswordVisible)
-									}
-								>
-									<FontAwesomeIcon
-										icon={
-											isPasswordVisible
-												? faEyeSlash
-												: faEye
-										}
-									/>
-								</Button>
-							</span>
-						) : (
-							<input
-								value={value}
-								onChange={onChange}
-								type={type}
-								id={id}
-								placeholder={placeholder}
-								className={inputClassName}
-							/>
-						)}
-					</span>
+						</button>
+					)}
 				</span>
-			</label>
-			{error && <Error className='self-start' error={error} />}
+			</div>
+			{error && <Error id={errorId} error={error} />}
 		</div>
 	)
 }

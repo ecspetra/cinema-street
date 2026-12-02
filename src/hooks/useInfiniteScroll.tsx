@@ -1,91 +1,86 @@
-import { useEffect, RefObject, useRef, useState } from 'react'
+import { RefObject, useCallback, useEffect, useRef, useState } from 'react'
 import { getResultsByPage } from '@/handlers/getResultsByPage'
-import { IItemCard } from '../../interfaces'
+import { mergeUniqueById } from '@/handlers/mergeUniqueById'
 
-export const useInfiniteScroll = (
+// How close to the end of the container, in pixels, the next page is loaded
+const LOAD_THRESHOLD = 80
+
+// Loads the next page of a TMDB list when a scrollable container (vertical
+// list or horizontal reel) is scrolled to its end
+export const useInfiniteScroll = <T extends { id: number }>(
 	containerRef: RefObject<HTMLElement>,
-	itemsList: IItemCard[],
-	isMoreDataAvailable: boolean,
+	initialItems: T[],
+	initialHasMore: boolean,
 	urlToFetch: string
 ) => {
+	const [items, setItems] = useState<T[]>(initialItems)
+	const [hasMore, setHasMore] = useState<boolean>(initialHasMore)
 	const [isLoading, setIsLoading] = useState<boolean>(false)
-	const [isMoreItemsAvailable, setIsMoreItemsAvailable] =
-		useState<boolean>(isMoreDataAvailable)
-	const [currentPage, setCurrentPage] = useState<number>(1)
-	const [items, setItems] = useState<IItemCard[]>([])
+	const pageRef = useRef<number>(1)
+	const isLoadingRef = useRef<boolean>(false)
+	// Responses for a list that has since been replaced are ignored
+	const listVersionRef = useRef<number>(0)
 
-	const getMoreItems = async () => {
-		getResultsByPage(urlToFetch, currentPage)
+	useEffect(() => {
+		listVersionRef.current += 1
+		pageRef.current = 1
+		isLoadingRef.current = false
+		setItems(initialItems)
+		setHasMore(initialHasMore)
+		setIsLoading(false)
+	}, [initialItems, initialHasMore, urlToFetch])
+
+	const loadMore = useCallback(() => {
+		if (isLoadingRef.current) return
+
+		const listVersion = listVersionRef.current
+		const nextPage = pageRef.current + 1
+
+		isLoadingRef.current = true
+		setIsLoading(true)
+
+		getResultsByPage(urlToFetch, nextPage)
 			.then(data => {
-				setItems(prevState => [...prevState, ...data.items])
-				setIsMoreItemsAvailable(data.isMoreDataAvailable)
+				if (listVersion !== listVersionRef.current) return
+
+				pageRef.current = nextPage
+				setItems(prevItems =>
+					mergeUniqueById(prevItems, data.items as unknown as T[])
+				)
+				setHasMore(data.isMoreDataAvailable)
 			})
 			.catch(() => {
-				setIsMoreItemsAvailable(false)
+				if (listVersion === listVersionRef.current) setHasMore(false)
 			})
 			.finally(() => {
+				if (listVersion !== listVersionRef.current) return
+
+				isLoadingRef.current = false
 				setIsLoading(false)
 			})
-	}
-
-	useEffect(() => {
-		if (currentPage > 1) getMoreItems()
-	}, [currentPage])
-
-	useEffect(() => {
-		setItems([...itemsList])
-	}, [itemsList])
-
-	useEffect(() => {
-		setIsMoreItemsAvailable(isMoreDataAvailable)
-	}, [isMoreDataAvailable])
-
-	const previousUrlRef = useRef<string>(urlToFetch)
-
-	useEffect(() => {
-		// Only reset when the URL actually changes; on mount this used to
-		// override isMoreDataAvailable with true and request a page that may
-		// not exist.
-		if (previousUrlRef.current === urlToFetch) return
-
-		previousUrlRef.current = urlToFetch
-		setCurrentPage(1)
-		setIsMoreItemsAvailable(isMoreDataAvailable)
 	}, [urlToFetch])
 
 	useEffect(() => {
-		const itemsContainer = containerRef.current
+		const container = containerRef.current
+		if (!container || !hasMore) return
 
 		const handleScroll = () => {
-			if (
-				itemsContainer &&
-				// Fractional scroll positions (zoom, HiDPI) rarely hit the
-				// bottom exactly, so allow a small threshold.
-				itemsContainer.scrollHeight -
-					itemsContainer.scrollTop -
-					itemsContainer.clientHeight <=
-					2 &&
-				!isLoading &&
-				isMoreItemsAvailable
-			) {
-				setIsLoading(true)
-				setCurrentPage(prevPage => prevPage + 1)
-			}
+			const isHorizontal = container.scrollWidth > container.clientWidth + 1
+			const remaining = isHorizontal
+				? container.scrollWidth -
+				  container.scrollLeft -
+				  container.clientWidth
+				: container.scrollHeight -
+				  container.scrollTop -
+				  container.clientHeight
+
+			if (remaining <= LOAD_THRESHOLD) loadMore()
 		}
 
-		if (itemsContainer) {
-			itemsContainer.addEventListener('scroll', handleScroll)
-		}
+		container.addEventListener('scroll', handleScroll, { passive: true })
 
-		return () => {
-			if (itemsContainer) {
-				itemsContainer.removeEventListener('scroll', handleScroll)
-			}
-		}
-	}, [containerRef, isMoreItemsAvailable, isLoading])
+		return () => container.removeEventListener('scroll', handleScroll)
+	}, [containerRef, hasMore, loadMore])
 
-	return {
-		isLoading,
-		items,
-	}
+	return { isLoading, items }
 }

@@ -1,137 +1,67 @@
-import useProfileEditCredentialFormReducer, {
-	IProfileEditCredentialFormData,
-} from '@/components/Profile/hooks/useProfileEditCredentialFormReducer'
-import { ChangeEvent, Dispatch, FormEvent, SetStateAction } from 'react'
+import { FormEvent } from 'react'
 import { useModal } from '@/context/ModalProvider'
-import { ERROR_MESSAGES } from '@/constants/errorMessages'
 import { showSuccessNotification } from '@/handlers/handleModals'
+import { getErrorMessage } from '@/handlers/getErrorMessage'
 import { updateUserCredential } from '@/firebase/handlers/profileHandlers/updateUserCredential'
+import useFormState from '@/hooks/useFormState'
+import {
+	ERROR_MESSAGES,
+	isValidEmail,
+	MIN_PASSWORD_LENGTH,
+} from '@/constants/errorMessages'
+
+const getNewPasswordError = (newPassword: string, oldPassword: string) => {
+	if (newPassword.length < MIN_PASSWORD_LENGTH) {
+		return ERROR_MESSAGES.INVALID_PASSWORD
+	}
+
+	return newPassword === oldPassword ? ERROR_MESSAGES.SAME_PASSWORDS : ''
+}
 
 const useProfileEditCredentialForm = (
-	onFormClose: Dispatch<SetStateAction<boolean>>
+	currentEmail: string,
+	onFormClose: () => void
 ) => {
-	const [state, dispatch] = useProfileEditCredentialFormReducer()
+	const form = useFormState({
+		email: currentEmail,
+		oldPassword: '',
+		newPassword: '',
+	})
 	const { showModal } = useModal()
-	const isEmailValid = /\S+@\S+\.\S+/.test(state.formData.email.value)
-	const isOldPasswordValid = state.formData.oldPassword.value.length > 0
-	const isNewPasswordValid = state.formData.newPassword.value.length >= 6
-	const isNewPasswordSameAsOldPassword =
-		state.formData.newPassword.value === state.formData.oldPassword.value
-
-	const handleEmailChange = (event: ChangeEvent<HTMLInputElement>) => {
-		const error =
-			event.target.value === '' ? ERROR_MESSAGES.INVALID_EMAIL : ''
-		updateField('email', event.target.value, error)
-	}
-
-	const handleOldPasswordChange = (event: ChangeEvent<HTMLInputElement>) => {
-		const error =
-			event.target.value === '' ? ERROR_MESSAGES.INVALID_PASSWORD : ''
-		updateField('oldPassword', event.target.value, error)
-	}
-
-	const handleNewPasswordChange = (event: ChangeEvent<HTMLInputElement>) => {
-		const error =
-			event.target.value === '' ? ERROR_MESSAGES.INVALID_PASSWORD : ''
-		updateField('newPassword', event.target.value, error)
-	}
-
-	const updateField = (
-		fieldName: keyof IProfileEditCredentialFormData,
-		value: string,
-		error: string = ''
-	) => {
-		dispatch({
-			type: 'SET_FORM_DATA',
-			payload: {
-				...state.formData,
-				[fieldName]: { ...state.formData[fieldName], value, error },
-			},
-		})
-
-		if (!state.isTouched) {
-			dispatch({ type: 'SET_TOUCHED', payload: true })
-		}
-	}
-
-	const updateFormError = (error: string) => {
-		dispatch({
-			type: 'SET_FORM_DATA',
-			payload: {
-				...state.formData,
-				formError: { error },
-			},
-		})
-	}
-
-	const clearForm = () => {
-		dispatch({ type: 'CLEAR_FORM' })
-	}
 
 	const handleSubmit = async (event: FormEvent) => {
 		event.preventDefault()
-		dispatch({ type: 'SET_LOADING', payload: true })
 
-		const isFormValid =
-			isEmailValid &&
-			isOldPasswordValid &&
-			isNewPasswordValid &&
-			!isNewPasswordSameAsOldPassword
+		const { email, oldPassword, newPassword } = form.values
+		const isValid = form.validate({
+			email: isValidEmail(email) ? '' : ERROR_MESSAGES.INVALID_EMAIL,
+			oldPassword: oldPassword ? '' : ERROR_MESSAGES.REQUIRED_FIELD,
+			newPassword: getNewPasswordError(newPassword, oldPassword),
+		})
 
-		if (isFormValid && state.isTouched) {
-			try {
-				await updateUserCredential(state.formData)
+		if (!isValid) return
 
-				onFormClose(false)
-				updateFormError('')
-				clearForm()
-				showSuccessNotification(
-					showModal,
-					'Your profile was successfully updated'
-				)
-			} catch (error: any) {
-				updateFormError(error.toString())
-			} finally {
-				dispatch({ type: 'SET_LOADING', payload: false })
-			}
-		} else {
-			dispatch({
-				type: 'SET_FORM_DATA',
-				payload: {
-					...state.formData,
-					email: {
-						...state.formData.email,
-						error: isEmailValid
-							? ''
-							: ERROR_MESSAGES.REQUIRED_FIELD,
-					},
-					oldPassword: {
-						...state.formData.oldPassword,
-						error: isOldPasswordValid
-							? ''
-							: ERROR_MESSAGES.REQUIRED_FIELD,
-					},
-					newPassword: {
-						...state.formData.newPassword,
-						error: !isNewPasswordValid
-							? ERROR_MESSAGES.INVALID_PASSWORD
-							: isNewPasswordSameAsOldPassword
-							? ERROR_MESSAGES.SAME_PASSWORDS
-							: '',
-					},
-				},
+		form.setIsLoading(true)
+
+		try {
+			await updateUserCredential({
+				email: email.trim(),
+				oldPassword,
+				newPassword,
 			})
-			dispatch({ type: 'SET_LOADING', payload: false })
+			onFormClose()
+			showSuccessNotification(
+				showModal,
+				'Your profile was successfully updated'
+			)
+		} catch (error) {
+			form.setFormError(getErrorMessage(error))
+		} finally {
+			form.setIsLoading(false)
 		}
 	}
 
-	return {
-		state,
-		handleEmailChange,
-		handleOldPasswordChange,
-		handleNewPasswordChange,
-		handleSubmit,
-	}
+	return { form, handleSubmit }
 }
 
 export default useProfileEditCredentialForm

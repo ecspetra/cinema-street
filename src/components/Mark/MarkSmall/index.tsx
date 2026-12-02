@@ -1,48 +1,49 @@
 import { FC, useEffect, useState } from 'react'
+import classNames from 'classnames'
 import { faStar } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useAuth } from '@/context/AuthProvider'
-import { IMarkFromDB } from '../../../../interfaces'
-import classNames from 'classnames'
 import { getMarkForMovieOrTVShow } from '@/firebase/handlers/markHandlers/getMarkForMovieOrTVShow'
 import { UserCollections } from '@/constants/enum'
 
 type PropsType = {
 	markedItemId: number
 	collectionType: UserCollections.movie | UserCollections.tv
-	className: string
+	className?: string
 }
 
-const MarkSmall: FC<PropsType> = ({
-	markedItemId,
-	collectionType,
-	className,
-}) => {
-	const [markData, setMarkData] = useState<IMarkFromDB | null>(null)
-	const { isLoggedIn, userId } = useAuth()
+// The signed-in user's mark, shown on a poster
+const MarkSmall: FC<PropsType> = ({ markedItemId, collectionType, className }) => {
+	const [markValue, setMarkValue] = useState<number | null>(null)
+	const { userId } = useAuth()
 
 	useEffect(() => {
-		if (isLoggedIn) {
-			const markConfig = { markedItemId, collectionType }
-			getMarkForMovieOrTVShow(userId, markConfig).then(data => {
-				if (data) setMarkData(data)
-			})
-		}
-	}, [])
+		setMarkValue(null)
+		if (!userId) return
 
-	if (!markData) return null
+		let isCurrent = true
+
+		getMarkForMovieOrTVShow(userId, { markedItemId, collectionType })
+			.then(mark => isCurrent && setMarkValue(mark?.data.markValue ?? null))
+			.catch(() => {})
+
+		return () => {
+			isCurrent = false
+		}
+	}, [userId, markedItemId, collectionType])
+
+	if (markValue === null) return null
 
 	return (
 		<div
+			aria-label={`Your mark: ${markValue}`}
 			className={classNames(
-				'flex justify-center items-center bg-white rounded-full w-14 h-14 z-10 text-rose-500',
+				'flex justify-center items-center bg-black/80 border border-white/40 rounded-full w-11 h-11 md:w-12 md:h-12 z-10 text-coral text-sm',
 				className
 			)}
 		>
 			<FontAwesomeIcon icon={faStar} />
-			<span className='ml-1 font-semibold'>
-				{markData?.data.markValue}
-			</span>
+			<span className='ml-1 font-semibold'>{markValue}</span>
 		</div>
 	)
 }

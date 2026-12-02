@@ -1,10 +1,13 @@
 import { FC, FormEvent, useState } from 'react'
-import Textarea from '../../../../app/components/UI/Input/Textarea'
-import Button from '../../../../app/components/UI/Button'
-import { ERROR_MESSAGES } from '@/constants/errorMessages'
-import { IReviewItemCard } from '../../../../../interfaces'
-import { UserCollections } from '@/constants/enum'
+import Textarea from '@/app/components/UI/Input/Textarea'
+import Button from '@/app/components/UI/Button'
+import Loader from '@/components/Loader'
+import { useModal } from '@/context/ModalProvider'
+import { showErrorNotification } from '@/handlers/handleModals'
 import { updateReviewOrReply } from '@/firebase/handlers/reviewAndReplyHandlers/updateReviewOrReply'
+import { ERROR_MESSAGES } from '@/constants/errorMessages'
+import { UserCollections } from '@/constants/enum'
+import { IReviewItemCard } from '../../../../../interfaces'
 
 type PropsType = {
 	editedItem: IReviewItemCard
@@ -21,66 +24,59 @@ const EditReviewForm: FC<PropsType> = ({
 	onFormClose,
 	isReplyItem = false,
 }) => {
-	const [textareaValue, setTextareaValue] = useState<string>(
-		editedItem.content
-	)
+	const [content, setContent] = useState<string>(editedItem.content)
 	const [error, setError] = useState<string>('')
-
-	const handleTextareaChange = (newValue: string) => {
-		setTextareaValue(newValue)
-		setError('')
-	}
+	const [isLoading, setIsLoading] = useState<boolean>(false)
+	const { showModal } = useModal()
 
 	const handleSubmit = async (event: FormEvent) => {
 		event.preventDefault()
 
-		if (textareaValue.trim() !== '') {
-			setError('')
+		if (!content.trim()) {
+			setError(ERROR_MESSAGES.REQUIRED_FIELD)
+			return
+		}
 
-			let updatedItem: IReviewItemCard
+		setIsLoading(true)
 
-			updatedItem = {
-				...editedItem,
-				content: textareaValue,
-			}
-
-			const itemConfig = {
-				item: updatedItem,
+		try {
+			await updateReviewOrReply(editedItem.authorId!, {
+				itemId: editedItem.id,
+				content: content.trim(),
 				reviewedItemId,
 				collectionType: isReplyItem
 					? UserCollections.replies
-					: (UserCollections.reviews as
-							| UserCollections.reviews
-							| UserCollections.replies),
+					: UserCollections.reviews,
 				reviewedItemCollectionType,
-			}
-
-			await updateReviewOrReply(editedItem.authorId!, itemConfig)
-			setTextareaValue('')
-
+			})
 			onFormClose()
-		} else {
-			setError(ERROR_MESSAGES.REQUIRED_FIELD)
+		} catch {
+			showErrorNotification(showModal)
+		} finally {
+			setIsLoading(false)
 		}
 	}
 
 	return (
-		<form>
+		<form onSubmit={handleSubmit} noValidate className='w-full'>
 			<Textarea
-				onChange={handleTextareaChange}
-				value={textareaValue}
+				id={`edit-${editedItem.id}`}
+				label={isReplyItem ? 'Edit reply' : 'Edit review'}
+				onChange={value => {
+					setContent(value)
+					setError('')
+				}}
+				value={content}
 				error={error}
 			/>
-			<span className='mt-8 flex justify-start items-center'>
-				<Button onClick={handleSubmit}>Update</Button>
-				<Button
-					context='filledDark'
-					className='ml-2'
-					onClick={onFormClose}
-				>
+			<div className='mt-6 flex flex-col sm:flex-row gap-2'>
+				<Button type='submit' disabled={isLoading}>
+					{isLoading ? <Loader type='static' /> : 'Update'}
+				</Button>
+				<Button context='filledDark' onClick={onFormClose}>
 					Cancel
 				</Button>
-			</span>
+			</div>
 		</form>
 	)
 }

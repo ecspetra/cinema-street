@@ -6,13 +6,14 @@ import {
 import { IFetchedResult, IItemCard } from '../../interfaces'
 import { getCollectionItemsList } from '@/firebase/handlers/userCollectionHandlers/getCollectionItemsList'
 
+export const SPECIFIC_COLLECTION_PAGE_SIZE = 20
+
 export const getSpecificCollectionPage = async (
-	userIdFromUrl: string,
+	userIdFromUrl: string | undefined,
 	collectionType:
 		| UserCollections.movie
 		| UserCollections.person
-		| UserCollections.tv
-		| UserCollections.marks,
+		| UserCollections.tv,
 	userId: string | undefined,
 	redirect: (url: string) => void
 ): Promise<IFetchedResult<IItemCard> | null> => {
@@ -27,25 +28,21 @@ export const getSpecificCollectionPage = async (
 		userId
 	)
 
-	if (!userIdFromUrl || userId !== userIdFromUrl) {
+	if (userId !== userIdFromUrl) {
 		redirect(ownCollectionPage)
 		return null
 	}
 
-	try {
-		const collectionItemsList = await getCollectionItemsList(
-			userIdFromUrl,
-			collectionType,
-			20
-		)
-		const isEmptyCollectionTypePage = !collectionItemsList.items.length
+	const collectionItemsList = await getCollectionItemsList(
+		userIdFromUrl,
+		collectionType,
+		SPECIFIC_COLLECTION_PAGE_SIZE
+	)
 
-		if (isEmptyCollectionTypePage) {
-			redirect(ownCollectionPage)
-			return null
-		}
-		return collectionItemsList as IFetchedResult<IItemCard>
-	} catch (error) {
+	if (!collectionItemsList.items.length) {
+		redirect(ownCollectionPage)
 		return null
 	}
+
+	return collectionItemsList as IFetchedResult<IItemCard>
 }

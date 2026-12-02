@@ -1,73 +1,52 @@
-import { IItemCard, ITag, IUpcomingMovieItem } from '../../interfaces'
+import { IItemCard, ITag } from '../../interfaces'
 import { getAllGenres } from '@/handlers/getAllGenres'
 
-export const createItemCard = (items: IItemCard[]) => {
-	return new Promise(async (resolve, reject) => {
-		try {
-			const allGenres: ITag[] = await getAllGenres('all')
-			let cards: IItemCard[] | IUpcomingMovieItem[] = []
+// Fields copied from TMDB results onto a card. Missing fields are left out
+// rather than set to undefined, which Next.js cannot serialise in page props.
+const CARD_FIELDS = [
+	'media_type',
+	'gender',
+	'poster_path',
+	'backdrop_path',
+	'profile_path',
+	'release_date',
+	'first_air_date',
+	'title',
+	'name',
+	'known_for_department',
+	'character',
+	'job',
+] as const
 
-			items.map(item => {
-				const itemGenres: number[] | ITag[] | undefined =
-					item.genre_ids ?? item.genres
-				let genresNames: ITag[] = []
-				let card: IItemCard | IUpcomingMovieItem
+const getGenres = (
+	item: IItemCard,
+	genresById: Map<number | undefined, ITag>
+): ITag[] | undefined => {
+	const itemGenres = item.genre_ids ?? item.genres?.map(genre => genre.id)
 
-				if (itemGenres) {
-					itemGenres.map(genre => {
-						let equalGenre: ITag | undefined
-						if (typeof genre === 'number') {
-							equalGenre = allGenres.find(
-								genreFromDB => genreFromDB.id === genre
-							)
-						} else {
-							equalGenre = allGenres.find(
-								genreFromDB => genreFromDB.id === genre.id
-							)
-						}
+	return itemGenres
+		?.map(genreId => genresById.get(genreId))
+		.filter((genre): genre is ITag => genre !== undefined)
+}
 
-						if (equalGenre) genresNames.push(equalGenre)
-					})
-				}
+export const createItemCard = async (
+	items: IItemCard[]
+): Promise<IItemCard[]> => {
+	const allGenres = await getAllGenres('all')
+	const genresById = new Map(allGenres.map(genre => [genre.id, genre]))
 
-				card = {
-					id: item.id,
-					...(item.media_type !== undefined && {
-						media_type: item.media_type,
-					}),
-					...(item.gender !== undefined && { gender: item.gender }),
-					...(item.poster_path !== undefined && {
-						poster_path: item.poster_path,
-					}),
-					...(item.profile_path !== undefined && {
-						profile_path: item.profile_path,
-					}),
-					...(item.release_date !== undefined && {
-						release_date: item.release_date,
-					}),
-					...(item.first_air_date !== undefined && {
-						first_air_date: item.first_air_date,
-					}),
-					...(item.title !== undefined && { title: item.title }),
-					...(item.name !== undefined && { name: item.name }),
-					...(itemGenres !== undefined && {
-						genres: genresNames.filter(Boolean),
-					}),
-					...(item.known_for_department !== undefined && {
-						known_for_department: item.known_for_department,
-					}),
-					...(item.character !== undefined && {
-						character: item.character,
-					}),
-					...(item.job !== undefined && { job: item.job }),
-				}
+	return items.map(item => {
+		const card: IItemCard = { id: item.id }
 
-				cards.push(card)
-			})
+		CARD_FIELDS.forEach(field => {
+			if (item[field] !== undefined) {
+				;(card as unknown as Record<string, unknown>)[field] = item[field]
+			}
+		})
 
-			resolve(cards)
-		} catch (error) {
-			reject(error)
-		}
+		const genres = getGenres(item, genresById)
+		if (genres) card.genres = genres
+
+		return card
 	})
 }

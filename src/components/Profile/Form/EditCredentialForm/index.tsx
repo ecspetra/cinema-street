@@ -1,80 +1,75 @@
-import { FC, Dispatch, SetStateAction } from 'react'
-import Button from '../../../../app/components/UI/Button'
-import InputField from '@/app/components/UI/Input/InputField'
+import { FC } from 'react'
 import { faAt, faKey } from '@fortawesome/free-solid-svg-icons'
-import Loader from '@/components/Loader'
+import Button from '@/app/components/UI/Button'
+import InputField from '@/app/components/UI/Input/InputField'
 import Error from '@/app/components/UI/Error'
+import Loader from '@/components/Loader'
 import useProfileEditCredentialForm from '@/components/Profile/hooks/useProfileEditCredentialForm'
 
 type PropsType = {
-	onFormClose: Dispatch<SetStateAction<boolean>>
+	currentEmail: string
+	onFormClose: () => void
 }
 
-const EditCredentialForm: FC<PropsType> = ({ onFormClose }) => {
-	const {
-		state,
-		handleEmailChange,
-		handleOldPasswordChange,
-		handleNewPasswordChange,
-		handleSubmit,
-	} = useProfileEditCredentialForm(onFormClose)
+const EditCredentialForm: FC<PropsType> = ({ currentEmail, onFormClose }) => {
+	const { form, handleSubmit } = useProfileEditCredentialForm(
+		currentEmail,
+		onFormClose
+	)
 
 	return (
 		<form
 			onSubmit={handleSubmit}
-			className='flex flex-col justify-start items-start gap-4 mb-16'
+			noValidate
+			className='flex flex-col gap-4 mb-12'
 		>
 			<InputField
-				id='userEmail'
+				id='credentialEmail'
+				type='email'
 				label='Email'
-				value={state.formData.email.value}
-				error={state.formData.email.error}
-				onChange={handleEmailChange}
+				value={form.values.email}
+				error={form.errors.email}
+				onChange={event => form.setValue('email', event.target.value)}
 				icon={faAt}
 				required
 				placeholder='Email'
+				autoComplete='email'
 			/>
 			<InputField
-				id='userOldPassword'
+				id='credentialOldPassword'
 				label='Old password'
-				value={state.formData.oldPassword.value}
-				error={state.formData.oldPassword.error}
-				onChange={handleOldPasswordChange}
+				value={form.values.oldPassword}
+				error={form.errors.oldPassword}
+				onChange={event => form.setValue('oldPassword', event.target.value)}
 				icon={faKey}
 				required
 				type='password'
 				placeholder='Old password'
+				autoComplete='current-password'
 			/>
 			<InputField
-				id='userNewPassword'
+				id='credentialNewPassword'
 				label='New password'
-				value={state.formData.newPassword.value}
-				error={state.formData.newPassword.error}
-				onChange={handleNewPasswordChange}
+				value={form.values.newPassword}
+				error={form.errors.newPassword}
+				onChange={event => form.setValue('newPassword', event.target.value)}
 				icon={faKey}
 				required
 				type='password'
 				placeholder='New password'
+				autoComplete='new-password'
 			/>
-			{state.formData.formError.error && (
+			{form.formError && (
 				<Error
-					className='px-4 py-2 bg-rose-600/20 w-full rounded-md'
-					error={state.formData.formError.error}
+					className='px-4 py-2 bg-rose-600/20 rounded-md'
+					error={form.formError}
 				/>
 			)}
-			<div className='w-full mt-8 flex justify-start items-center'>
-				<Button type='submit'>
-					{state.isLoading ? (
-						<Loader isShowText type='static' />
-					) : (
-						'Update'
-					)}
+			<div className='mt-6 flex flex-col sm:flex-row gap-2'>
+				<Button type='submit' disabled={form.isLoading}>
+					{form.isLoading ? <Loader isShowText type='static' /> : 'Update'}
 				</Button>
-				<Button
-					context='filledDark'
-					className='ml-2'
-					onClick={() => onFormClose(false)}
-				>
+				<Button context='filledDark' onClick={onFormClose}>
 					Cancel
 				</Button>
 			</div>

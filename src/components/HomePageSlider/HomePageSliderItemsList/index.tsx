@@ -1,11 +1,12 @@
 import { FC, Dispatch, SetStateAction, useRef } from 'react'
 import Loader from '@/components/Loader'
-import Button from '@/app/components/UI/Button'
 import moment from 'moment'
 import classNames from 'classnames'
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll'
 import { URL_TO_FETCH_UPCOMING_MOVIE_LIST } from '@/constants/linksToFetch'
 import { IUpcomingMovieItem } from '../../../../interfaces'
+import { SLIDER_IMAGE_SRC } from '@/constants/images'
+import defaultMovieImage from '@/app/assets/images/default-movie-image.svg'
 
 type PropsType = {
 	itemsList: IUpcomingMovieItem[]
@@ -29,45 +30,58 @@ const HomePageSliderItemsList: FC<PropsType> = ({
 		URL_TO_FETCH_UPCOMING_MOVIE_LIST
 	)
 
-	const defaultItemClassNames =
-		'bg-gray-800 group-hover:bg-white group-hover:text-gray-950'
-	const selectedItemClassNames = 'bg-white text-gray-950'
-
 	return (
 		<div
 			ref={containerRef}
-			className='overflow-auto flex flex-col flex-none max-w-sm w-full scrollbar-hide bg-gray-950 max-h-[200px] md:max-h-full'
+			className='flex gap-2 overflow-x-auto p-0.5 pb-3 [scrollbar-width:thin] [scrollbar-color:#3a3a3a_transparent]'
 		>
 			{!items.length ? (
 				<span className='mt-4 mx-auto'>No results found</span>
 			) : (
-				items.map((item: IUpcomingMovieItem, idx: number) => {
+				items.map(item => {
+					const isSelected = selectedItemId === item.id
+
 					return (
-						<Button
-							key={idx}
-							context='listItem'
+						<button
+							key={item.id}
+							type='button'
+							aria-pressed={isSelected}
 							onClick={() => onSelectItem(item)}
-							className={classNames(
-								'group !p-0',
-								selectedItemId === item.id && 'bg-rose-600'
-							)}
+							className='group flex-none w-[clamp(200px,15vw,290px)] text-left'
 						>
-							<span
+							<img
+								src={
+									item.backdrop_path
+										? SLIDER_IMAGE_SRC.replace(
+												'{imageSrc}',
+												item.backdrop_path
+										  )
+										: defaultMovieImage.src
+								}
+								alt=''
+								loading='lazy'
 								className={classNames(
-									'w-20 h-full p-2 font-black mr-4 flex justify-center items-center flex-none duration-300',
-									selectedItemId === item.id
-										? selectedItemClassNames
-										: defaultItemClassNames
+									'w-full aspect-video object-cover rounded bg-gray-800 duration-300',
+									isSelected
+										? 'ring-2 ring-coral'
+										: 'opacity-60 group-hover:opacity-100'
 								)}
-							>
-								{moment(item.release_date).format('D MMM')}
+							/>
+							<span className='block mt-2 text-sm font-medium truncate'>
+								{item.title}
 							</span>
-							<span className='text-left py-2'>{item.title}</span>
-						</Button>
+							{item.release_date && (
+								<span className='block text-xs text-gray-400'>
+									{moment(item.release_date).format(
+										'D MMM YYYY'
+									)}
+								</span>
+							)}
+						</button>
 					)
 				})
 			)}
-			{isLoading && <Loader type='static' className='mb-4' />}
+			{isLoading && <Loader type='static' className='!w-24 flex-none' />}
 		</div>
 	)
 }

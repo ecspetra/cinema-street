@@ -1,48 +1,38 @@
-import { FC, useEffect, useState } from 'react'
+import { FC } from 'react'
+import { faAt, faCalendarCheck, faFlag } from '@fortawesome/free-solid-svg-icons'
 import Title from '@/app/components/UI/Title/Title'
-import DetailsList from '@/components/Details/DetailsList'
-import { IDetailsItem, IUser } from '../../../../interfaces'
+import DetailsList, {
+	formatDetailsDate,
+	IDetailsItem,
+} from '@/components/Details/DetailsList'
+import { IUser } from '../../../../interfaces'
 
 type PropsType = {
 	userInfo: IUser
 }
 
 const ProfileInfo: FC<PropsType> = ({ userInfo }) => {
-	const [profile, setProfile] = useState<IUser | null>(null)
-
 	const details: IDetailsItem[] = [
+		{ icon: faAt, title: 'Email:', text: userInfo.email },
 		{
-			type: 'user_email',
-			title: 'Email:',
-			text: profile?.email as string,
-		},
-		{
-			type: 'user_date_of_birth',
+			icon: faCalendarCheck,
 			title: 'Date of birth:',
-			text: profile?.dateOfBirth as string,
+			text: formatDetailsDate(userInfo.dateOfBirth),
 		},
-		{
-			type: 'user_country',
-			title: 'Country:',
-			text: profile?.country as string,
-		},
+		{ icon: faFlag, title: 'Country:', text: userInfo.country },
 	]
 
-	useEffect(() => {
-		setProfile(userInfo)
-	}, [userInfo])
-
 	return (
-		<div className='flex flex-col justify-start items-center'>
-			<div className='w-full'>
-				<Title className='text-3xl md:text-7xl after:hidden pb-0'>
-					{profile?.displayName}
-				</Title>
-				<DetailsList itemsList={details} className='!mb-8' />
-				<div className='mb-8'>
-					<Title variant='h3'>About</Title>
-					{profile?.about ? profile?.about : 'No info yet'}
-				</div>
+		<div className='w-full'>
+			<Title className='!text-3xl md:!text-6xl text-center md:text-left'>
+				{userInfo.displayName}
+			</Title>
+			<DetailsList itemsList={details} className='!mb-8' />
+			<div className='mb-8'>
+				<Title variant='h3'>About</Title>
+				<p className='whitespace-pre-line break-words'>
+					{userInfo.about || 'No info yet'}
+				</p>
 			</div>
 		</div>
 	)

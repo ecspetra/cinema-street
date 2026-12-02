@@ -1,54 +1,72 @@
 import { useEffect, useState } from 'react'
 import {
 	IFetchedResult,
+	IMovieOrTVShowBasicInfo,
 	IUpcomingMovieItem,
 	IVideoData,
 } from '../../../../interfaces'
-import { ORIGINAL_IMAGE_SRC } from '@/constants/images'
 import { fetchItemData } from '@/handlers/fetchItemData'
 import { UserCollections } from '@/constants/enum'
+
+export interface ISelectedMovie {
+	info: IMovieOrTVShowBasicInfo & { runtime?: number; backdrop_path?: string }
+	cast: { id: number; name: string; profile_path: string | null }[]
+	crew: { id: number; name: string; job: string }[]
+	backdrops: { file_path: string }[]
+	videoKey: string
+}
 
 const useHomePageSlider = (itemsList: IFetchedResult<IUpcomingMovieItem>) => {
 	const [selectedItem, setSelectedItem] = useState<IUpcomingMovieItem>(
 		itemsList.items[0]
 	)
-	const [imageSrc, setImageSrc] = useState<string>('')
-	const [videoSrc, setVideoSrc] = useState<string>('')
-	const imageFullSrc = imageSrc
-		? ORIGINAL_IMAGE_SRC.replace('{imageSrc}', imageSrc)
-		: ''
-
-	const getSelectedItemImageSrc = async () => {
-		const images = await fetchItemData(
-			UserCollections.movie,
-			selectedItem.id,
-			'/images'
-		)
-		const videos = await fetchItemData(
-			UserCollections.movie,
-			selectedItem.id,
-			'/videos'
-		)
-		const movieTeaser =
-			videos.results.length > 0 &&
-			videos.results.find(
-				(item: IVideoData) =>
-					(item.type === 'Teaser' || item.type === 'Trailer') &&
-					item.site === 'YouTube'
-			)
-		const image = images.backdrops[0]?.file_path
-		const imageSrc = image || ''
-		const videoSrc = movieTeaser.key || ''
-
-		setImageSrc(imageSrc)
-		setVideoSrc(videoSrc)
-	}
+	const [movie, setMovie] = useState<ISelectedMovie | null>(null)
+	const [isFailed, setIsFailed] = useState<boolean>(false)
 
 	useEffect(() => {
-		if (selectedItem) getSelectedItemImageSrc()
+		if (!selectedItem) return
+
+		// Ignore responses for a movie that is no longer selected
+		let isCurrent = true
+		const fetchPart = (query: string) =>
+			fetchItemData(UserCollections.movie, selectedItem.id, query)
+
+		setMovie(null)
+		setIsFailed(false)
+
+		Promise.all([
+			fetchPart(''),
+			fetchPart('/credits'),
+			fetchPart('/images'),
+			fetchPart('/videos'),
+		])
+			.then(([info, credits, images, videos]) => {
+				if (!isCurrent) return
+
+				const trailer = (videos.results ?? []).find(
+					(item: IVideoData) =>
+						(item.type === 'Teaser' || item.type === 'Trailer') &&
+						item.site === 'YouTube'
+				)
+
+				setMovie({
+					info,
+					cast: credits.cast ?? [],
+					crew: credits.crew ?? [],
+					backdrops: images.backdrops ?? [],
+					videoKey: trailer?.key ?? '',
+				})
+			})
+			.catch(() => {
+				if (isCurrent) setIsFailed(true)
+			})
+
+		return () => {
+			isCurrent = false
+		}
 	}, [selectedItem])
 
-	return { imageFullSrc, videoSrc, selectedItem, setSelectedItem }
+	return { movie, isFailed, selectedItem, setSelectedItem }
 }
 
 export default useHomePageSlider

@@ -1,13 +1,13 @@
 import { FC } from 'react'
-import Button from '@/app/components/UI/Button'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faThumbsUp } from '@fortawesome/free-solid-svg-icons'
 import classNames from 'classnames'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faReply, faThumbsUp } from '@fortawesome/free-solid-svg-icons'
+import Button from '@/app/components/UI/Button'
 
 type PropsType = {
 	title: string
 	action: 'like' | 'dislike' | 'reply'
-	onClick: (arg: any) => void
+	onClick: () => void
 	counter?: number
 	isCurrentUserReaction?: boolean
 }
@@ -18,51 +18,22 @@ const ReviewActionButton: FC<PropsType> = ({
 	onClick,
 	counter,
 	isCurrentUserReaction,
-}) => {
-	const iconClassNames = 'mr-1'
-
-	const getButtonIcon = () => {
-		switch (action) {
-			case 'like':
-				return (
-					<FontAwesomeIcon
-						icon={faThumbsUp}
-						className={iconClassNames}
-					/>
-				)
-			case 'dislike':
-				return (
-					<FontAwesomeIcon
-						icon={faThumbsUp}
-						className={classNames(iconClassNames, 'rotate-180')}
-					/>
-				)
-			case 'reply':
-				return (
-					<FontAwesomeIcon
-						icon={faThumbsUp}
-						className={iconClassNames}
-					/>
-				)
-		}
-	}
-
-	return (
-		<>
-			<Button
-				className={classNames(
-					'mr-2',
-					isCurrentUserReaction && 'text-rose-500 !bg-rose-900/30'
-				)}
-				context='icon-text'
-				onClick={onClick}
-			>
-				{getButtonIcon()}
-				{title}
-				<span className='ml-1'>{counter}</span>
-			</Button>
-		</>
-	)
-}
+}) => (
+	<Button
+		className={classNames(
+			isCurrentUserReaction && 'text-rose-500 !bg-rose-900/30'
+		)}
+		context='icon-text'
+		onClick={onClick}
+		ariaPressed={action === 'reply' ? undefined : !!isCurrentUserReaction}
+	>
+		<FontAwesomeIcon
+			icon={action === 'reply' ? faReply : faThumbsUp}
+			className={classNames('mr-1', action === 'dislike' && 'rotate-180')}
+		/>
+		{title}
+		{counter !== undefined && <span className='ml-1'>{counter}</span>}
+	</Button>
+)
 
 export default ReviewActionButton

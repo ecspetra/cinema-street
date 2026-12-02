@@ -1,16 +1,30 @@
-import { FilterFormData } from '@/hooks/useFilterReducer'
-import { generateYearsList } from '@/app/components/Filter/handlers/generateYearsList'
-import { generateRatingList } from '@/app/components/Filter/handlers/generateRatingList'
+import { FilterSelectField } from '@/hooks/useFilterReducer'
+import { ISelectOption } from '@/app/components/UI/Input/Select'
 
-export const getSelectOptions = (field: keyof FilterFormData) => {
-	let options: string[] = []
+const FIRST_YEAR = 1930
+
+const toOptions = (values: string[]): ISelectOption[] =>
+	values.map(value => ({ value, label: value }))
+
+const getYears = () => {
+	const currentYear = new Date().getFullYear()
+
+	return Array.from({ length: currentYear - FIRST_YEAR + 1 }, (_, idx) =>
+		String(currentYear - idx)
+	)
+}
+
+const getRatings = () =>
+	Array.from({ length: 10 }, (_, idx) => (idx + 1).toFixed(1))
+
+export const getSelectOptions = (
+	field: Exclude<FilterSelectField, 'with_origin_country'>
+): ISelectOption[] => {
 	switch (field) {
 		case 'primary_release_year':
 		case 'first_air_date_year':
-			options = generateYearsList(1930)
-			return options
+			return toOptions(getYears())
 		case 'vote_average.lte':
-			options = generateRatingList(10)
-			return options
+			return toOptions(getRatings())
 	}
 }

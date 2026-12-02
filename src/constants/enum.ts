@@ -1,16 +1,30 @@
-import { URL_TO_FETCH_COUNTRIES, URL_TO_SEARCH } from '@/constants/linksToFetch'
+import { URL_TO_SEARCH } from '@/constants/linksToFetch'
 
-export enum SortByOption {
-	'Popularity: Low to hight' = 'popularity.asc',
-	'Popularity: Hight to low' = 'popularity.desc',
-	'Revenue: Low to hight' = 'revenue.asc',
-	'Revenue: Hight to low' = 'revenue.desc',
-	'Release year: Low to hight' = 'primary_release_year.asc',
-	'Release year: Hight to low' = 'primary_release_year.desc',
-	'Vote average: Low to hight' = 'vote_average.asc',
-	'Vote average: Hight to low' = 'vote_average.desc',
-	'Vote count: Low to hight' = 'vote_count.asc',
-	'Vote count: Hight to low' = 'vote_count.desc',
+export interface ISortOption {
+	label: string
+	value: string
+}
+
+const sortDirections = (label: string, field: string): ISortOption[] => [
+	{ label: `${label}: high to low`, value: `${field}.desc` },
+	{ label: `${label}: low to high`, value: `${field}.asc` },
+]
+
+// TMDB accepts different sort fields for movies and TV shows
+export const SORT_OPTIONS: Record<'movie' | 'tv', ISortOption[]> = {
+	movie: [
+		...sortDirections('Popularity', 'popularity'),
+		...sortDirections('Release date', 'primary_release_date'),
+		...sortDirections('Revenue', 'revenue'),
+		...sortDirections('Vote average', 'vote_average'),
+		...sortDirections('Vote count', 'vote_count'),
+	],
+	tv: [
+		...sortDirections('Popularity', 'popularity'),
+		...sortDirections('First air date', 'first_air_date'),
+		...sortDirections('Vote average', 'vote_average'),
+		...sortDirections('Vote count', 'vote_count'),
+	],
 }
 
 export enum FilterFields {
@@ -20,30 +34,20 @@ export enum FilterFields {
 	with_people = 'Person',
 	with_companies = 'Company',
 	with_genres = 'Genres',
-	with_original_language = 'Country',
+	with_origin_country = 'Country',
 	with_keywords = 'Keyword',
 }
 
-export type FilterUrlToSearch =
-	| 'with_people'
-	| 'with_companies'
-	| 'with_original_language'
-	| 'with_keywords'
+// Filter fields that pick their values through a search box
+export type FilterSearchField = 'with_people' | 'with_companies' | 'with_keywords'
 
-export const FilterUrlToSearchMap: Record<FilterUrlToSearch, string> = {
-	with_people: URL_TO_SEARCH.replace(
-		'{fieldName}',
-		FilterFields.with_people.toLowerCase()
-	),
-	with_companies: URL_TO_SEARCH.replace(
-		'{fieldName}',
-		FilterFields.with_companies.toLowerCase()
-	),
-	with_original_language: URL_TO_FETCH_COUNTRIES,
-	with_keywords: URL_TO_SEARCH.replace(
-		'{fieldName}',
-		FilterFields.with_keywords.toLowerCase()
-	),
+const getSearchUrl = (field: FilterSearchField) =>
+	URL_TO_SEARCH.replace('{fieldName}', FilterFields[field].toLowerCase())
+
+export const FilterUrlToSearchMap: Record<FilterSearchField, string> = {
+	with_people: getSearchUrl('with_people'),
+	with_companies: getSearchUrl('with_companies'),
+	with_keywords: getSearchUrl('with_keywords'),
 }
 
 export enum UserCollections {

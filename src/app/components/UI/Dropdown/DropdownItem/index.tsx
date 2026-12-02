@@ -1,30 +1,30 @@
-import { FC, MouseEvent } from 'react'
+import { FC, useContext } from 'react'
 import { IconDefinition } from '@fortawesome/fontawesome-svg-core'
-import Button from '@/app/components/UI/Button'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { DropdownContext } from '@/app/components/UI/Dropdown/DropdownContext'
 
 type PropsType = {
 	label: string
 	icon: IconDefinition
-	onClick: (event: MouseEvent<HTMLButtonElement>) => void
-	closeList?: () => void
+	onClick: () => void
 }
 
-const DropdownItem: FC<PropsType> = ({ label, icon, onClick, closeList }) => {
-	const onChoseDropdownItem = (event: MouseEvent<HTMLButtonElement>) => {
-		onClick(event)
-		closeList && closeList()
-	}
+const DropdownItem: FC<PropsType> = ({ label, icon, onClick }) => {
+	const closeDropdown = useContext(DropdownContext)
 
 	return (
-		<Button
-			context='icon-text'
-			className='w-full text-left'
-			onClick={onChoseDropdownItem}
+		<button
+			type='button'
+			role='menuitem'
+			className='popup__option'
+			onClick={() => {
+				onClick()
+				closeDropdown()
+			}}
 		>
-			<FontAwesomeIcon icon={icon} className='mr-2' />
+			<FontAwesomeIcon icon={icon} className='w-4 flex-none text-gray-400' />
 			<span>{label}</span>
-		</Button>
+		</button>
 	)
 }
 

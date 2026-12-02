@@ -1,36 +1,18 @@
 import { UserCollections } from '@/constants/enum'
-import { get, orderByKey, query, ref } from 'firebase/database'
+import { get, ref } from 'firebase/database'
 import { database } from '@/firebase/config'
+import { IReviewItemCard } from '../../../../interfaces'
 
+// Reviews or replies from a user's collection, for movies and TV shows together
 export const getReviewsOrRepliesFromUserCollection = async (
 	collectionOwnerId: string,
 	collectionType: UserCollections.reviews | UserCollections.replies
-) => {
-	try {
-		const collectionPathForReviewsOrReplies = `users/${collectionOwnerId}/collection/${collectionType}/`
-		const collectionRefForReviewsOrReplies = ref(
-			database,
-			collectionPathForReviewsOrReplies
-		)
-		const paginationQuery = query(
-			collectionRefForReviewsOrReplies,
-			orderByKey()
-		)
-		const snapshot = await get(paginationQuery)
-		const data = snapshot.val() || {}
-		const itemsFromStorage = []
+): Promise<IReviewItemCard[]> => {
+	const snapshot = await get(
+		ref(database, `users/${collectionOwnerId}/collection/${collectionType}`)
+	)
+	const itemsByType: Record<string, Record<string, IReviewItemCard>> =
+		snapshot.val() ?? {}
 
-		for (const type in data) {
-			const items = data[type]
-
-			for (const itemId in items) {
-				const review = items[itemId]
-				itemsFromStorage.push(review)
-			}
-		}
-
-		return itemsFromStorage
-	} catch (error) {
-		throw error
-	}
+	return Object.values(itemsByType).flatMap(items => Object.values(items))
 }
