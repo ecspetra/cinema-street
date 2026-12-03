@@ -112,7 +112,7 @@ const MovieOrTVShowBasicInfo: FC<PropsType> = ({
 			<Screen
 				backdropSrc={getTmdbImageUrl(
 					backdrop_path || images[0]?.file_path,
-					'original'
+					'backdrop'
 				)}
 				title={itemTitle}
 				posterSrc={

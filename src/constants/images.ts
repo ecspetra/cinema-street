@@ -11,6 +11,8 @@ const TMDB_IMAGE_SIZES = {
 	original: 'original',
 	card: 'w440_and_h660_face',
 	slider: 'w500',
+	backdrop: 'w1280',
+	avatar: 'w185',
 }
 
 const TMDB_IMAGE_URL = 'https://image.tmdb.org/t/p/'
@@ -21,6 +23,3 @@ export const getTmdbImageUrl = (
 	path: string | null | undefined,
 	size: TmdbImageSize
 ) => (path ? `${TMDB_IMAGE_URL}${TMDB_IMAGE_SIZES[size]}${path}` : '')
-
-export const isOptimizableImage = (src: string) =>
-	src.startsWith('/') || src.startsWith(TMDB_IMAGE_URL)

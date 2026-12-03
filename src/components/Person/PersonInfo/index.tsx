@@ -102,7 +102,7 @@ const PersonInfo: FC<PropsType> = ({
 	return (
 		<>
 			<Screen
-				backdropSrc={getTmdbImageUrl(backdropPath, 'original')}
+				backdropSrc={getTmdbImageUrl(backdropPath, 'backdrop')}
 				posterSrc={
 					getTmdbImageUrl(profile_path, 'card') ||
 					defaultUserImage.src
