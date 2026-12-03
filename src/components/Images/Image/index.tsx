@@ -2,7 +2,6 @@ import { FC, useEffect, useRef, useState } from 'react'
 import NextImage from 'next/image'
 import classNames from 'classnames'
 import Loader from '@/components/Loader'
-import { isOptimizableImage } from '@/constants/images'
 import { IDefaultImage } from '../../../../interfaces'
 
 type PropsType = {
@@ -42,7 +41,6 @@ const Image: FC<PropsType> = ({
 				alt={alt}
 				fill
 				sizes={sizes}
-				unoptimized={!isOptimizableImage(imageSrc)}
 				onLoad={() => setLoadedSrc(imageSrc)}
 				onError={() => setFailedSrc(src)}
 				className='object-cover'

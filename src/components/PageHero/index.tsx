@@ -25,7 +25,7 @@ const PageHero: FC<PropsType> = ({
 		)}
 	>
 		<Backdrop
-			src={getTmdbImageUrl(imagePath, 'original')}
+			src={getTmdbImageUrl(imagePath, 'backdrop')}
 			imageClassName='object-[center_25%]'
 		/>
 		{title && (

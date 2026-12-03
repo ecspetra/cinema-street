@@ -28,7 +28,7 @@ type PropsType = {
 const getTMDBAvatar = (avatarPath?: string) =>
 	avatarPath?.startsWith('/http')
 		? avatarPath.slice(1)
-		: getTmdbImageUrl(avatarPath, 'original')
+		: getTmdbImageUrl(avatarPath, 'avatar')
 
 const ReviewCard: FC<PropsType> = ({
 	review,

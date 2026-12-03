@@ -133,7 +133,7 @@ const HomeScreen: FC<PropsType> = ({ movie }) => {
 		<Screen
 			backdropSrc={getTmdbImageUrl(
 				info.backdrop_path || backdrops[0]?.file_path,
-				'original'
+				'backdrop'
 			)}
 			title={info.title}
 			facts={
