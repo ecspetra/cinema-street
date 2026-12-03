@@ -145,7 +145,6 @@ export interface IGeneralCollection {
 export interface IUser {
 	id: string
 	displayName: string
-	email: string
 	photoURL: string
 	country?: string
 	dateOfBirth?: string

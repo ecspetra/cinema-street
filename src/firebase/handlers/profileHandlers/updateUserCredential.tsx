@@ -5,7 +5,6 @@ import {
 	updateEmail,
 	updatePassword,
 } from 'firebase/auth'
-import { updateUserInStorage } from '@/firebase/handlers/profileHandlers/updateUserInStorage'
 
 export const updateUserCredential = async (credentials: {
 	email: string
@@ -21,5 +20,4 @@ export const updateUserCredential = async (credentials: {
 	)
 	await updateEmail(currentUser, credentials.email)
 	await updatePassword(currentUser, credentials.newPassword)
-	await updateUserInStorage({ email: credentials.email }, currentUser.uid)
 }

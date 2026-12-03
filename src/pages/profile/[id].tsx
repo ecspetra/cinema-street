@@ -33,7 +33,7 @@ type EditMode = 'info' | 'genres' | 'credentials' | null
 type PropsType = { data: IFullUserInfo | null }
 
 const UserProfilePage = ({ data }: PropsType) => {
-	const { userId } = useAuth()
+	const { userId, email } = useAuth()
 	const [profile, setProfile] = useState<IUser | null>(data?.info ?? null)
 	const [friends, setFriends] = useState<IUserRecord[]>(data?.friends ?? [])
 	const [editMode, setEditMode] = useState<EditMode>(null)
@@ -126,11 +126,14 @@ const UserProfilePage = ({ data }: PropsType) => {
 							/>
 						) : editMode === 'credentials' ? (
 							<EditCredentialForm
-								currentEmail={profile.email}
+								currentEmail={email}
 								onFormClose={closeForm}
 							/>
 						) : (
-							<ProfileInfo userInfo={profile} />
+							<ProfileInfo
+								userInfo={profile}
+								email={isCurrentUserProfile ? email : undefined}
+							/>
 						)}
 						<TagList
 							tags={profile.favoriteGenres ?? []}

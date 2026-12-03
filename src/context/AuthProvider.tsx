@@ -11,6 +11,7 @@ import { auth } from '@/firebase/config'
 import { onAuthStateChanged, User } from 'firebase/auth'
 import { removeCookie, setCookie } from '@/handlers/handleCookies'
 import { userProfileInfoListener } from '@/firebase/handlers/profileHandlers/userProfileInfoListener'
+import { removeEmailFromStorage } from '@/firebase/handlers/profileHandlers/removeEmailFromStorage'
 
 export interface AuthContextType {
 	isAuthReady: boolean
@@ -18,6 +19,8 @@ export interface AuthContextType {
 	userId: string
 	photoURL: string
 	userName: string
+	email: string
+	refreshAuthUser: () => void
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -35,12 +38,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 	const [isAuthReady, setIsAuthReady] = useState<boolean>(false)
 	const [photoURL, setPhotoURL] = useState<string>('')
 	const [userName, setUserName] = useState<string>('')
+	const [email, setEmail] = useState<string>('')
 	const userId = currentUser?.uid ?? ''
 
 	const syncProfile = useCallback((user: User | null) => {
 		setPhotoURL(user?.photoURL ?? '')
 		setUserName(user?.displayName ?? '')
+		setEmail(user?.email ?? '')
 	}, [])
+
+	const refreshAuthUser = useCallback(
+		() => setEmail(auth.currentUser?.email ?? ''),
+		[]
+	)
 
 	useEffect(
 		() =>
@@ -51,6 +61,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
 				if (user) {
 					setCookie('uid', user.uid, { path: '/' })
+					removeEmailFromStorage(user.uid).catch(() => {})
 				} else {
 					removeCookie('uid', { path: '/' })
 				}
@@ -74,8 +85,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 			userId,
 			photoURL,
 			userName,
+			email,
+			refreshAuthUser,
 		}),
-		[isAuthReady, userId, photoURL, userName]
+		[isAuthReady, userId, photoURL, userName, email, refreshAuthUser]
 	)
 
 	return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
