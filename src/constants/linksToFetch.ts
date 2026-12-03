@@ -1,5 +1,5 @@
 const TMDB_API_URL = 'https://api.themoviedb.org/3'
-export const API_KEY = ''
+export const API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY
 
 export const URL_TO_FETCH_ITEM_DATA = `${TMDB_API_URL}/{collectionType}/{itemId}{queryParam}?api_key=${API_KEY}`
 export const URL_TO_FETCH_UPCOMING_MOVIE_LIST = `${TMDB_API_URL}/movie/upcoming?api_key=${API_KEY}&page={currentPage}`
