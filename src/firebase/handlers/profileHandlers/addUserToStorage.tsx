@@ -7,7 +7,6 @@ export const addUserToStorage = async (newUser: User) => {
 		info: {
 			displayName: newUser.displayName,
 			id: newUser.uid,
-			email: newUser.email,
 			photoURL: newUser.photoURL,
 		},
 	})

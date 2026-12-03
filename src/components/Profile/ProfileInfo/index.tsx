@@ -11,11 +11,13 @@ import { IUser } from '../../../../interfaces'
 
 type PropsType = {
 	userInfo: IUser
+	// Shown only on the signed-in user's own profile; never stored in the database
+	email?: string
 }
 
-const ProfileInfo: FC<PropsType> = ({ userInfo }) => {
+const ProfileInfo: FC<PropsType> = ({ userInfo, email }) => {
 	const details: IDetailsItem[] = [
-		{ icon: faAt, title: 'Email:', text: userInfo.email },
+		...(email ? [{ icon: faAt, title: 'Email:', text: email }] : []),
 		{
 			icon: faCalendarCheck,
 			title: 'Date of birth:',

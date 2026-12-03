@@ -1,5 +1,6 @@
 import { FormEvent } from 'react'
 import { useModal } from '@/context/ModalProvider'
+import { useAuth } from '@/context/AuthProvider'
 import { showSuccessNotification } from '@/handlers/handleModals'
 import { getErrorMessage } from '@/handlers/getErrorMessage'
 import { updateUserCredential } from '@/firebase/handlers/profileHandlers/updateUserCredential'
@@ -28,6 +29,7 @@ const useProfileEditCredentialForm = (
 		newPassword: '',
 	})
 	const { showModal } = useModal()
+	const { refreshAuthUser } = useAuth()
 
 	const handleSubmit = async (event: FormEvent) => {
 		event.preventDefault()
@@ -49,6 +51,7 @@ const useProfileEditCredentialForm = (
 				oldPassword,
 				newPassword,
 			})
+			refreshAuthUser()
 			onFormClose()
 			showSuccessNotification(
 				showModal,
