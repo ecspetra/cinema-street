@@ -35,7 +35,7 @@ const PageHero: FC<PropsType> = ({
 		)}
 		{text && <p className='mt-3 max-w-[60ch] text-white/85'>{text}</p>}
 		{children && (
-			<div className={classNames(title && 'mt-7')}>{children}</div>
+			<div className={classNames(!!title && 'mt-7')}>{children}</div>
 		)}
 	</section>
 )
