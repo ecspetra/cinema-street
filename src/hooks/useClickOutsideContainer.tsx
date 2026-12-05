@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, RefObject } from 'react'
 
-export const useClickOutsideContainer = (ref: RefObject<HTMLElement>) => {
+export const useClickOutsideContainer = (ref: RefObject<HTMLElement | null>) => {
 	const [isOpen, setIsOpen] = useState<boolean>(false)
 
 	const onOpenContainer = useCallback(() => setIsOpen(true), [])

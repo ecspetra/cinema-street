@@ -5,7 +5,7 @@ import { mergeUniqueById } from '@/handlers/mergeUniqueById'
 const LOAD_THRESHOLD = 80
 
 export const useInfiniteScroll = <T extends { id: number }>(
-	containerRef: RefObject<HTMLElement>,
+	containerRef: RefObject<HTMLElement | null>,
 	initialItems: T[],
 	initialHasMore: boolean,
 	urlToFetch: string
